@@ -37,6 +37,7 @@ data "lakekeeper_effective_tags" "table" {
 ### Optional
 
 - `column_name` (String) The column name. Required when `target_type` is `column`.
+- `project_id` (String) The UUID of the project. Used when `target_type` is `warehouse`.
 - `target_id` (String) The UUID of the target object (`namespace_id`, `table_id`, `view_id`, or `generic_table_id`). Required when `target_type` is not `warehouse` (for `column`, set this to the `table_id`).
 
 ### Read-Only
