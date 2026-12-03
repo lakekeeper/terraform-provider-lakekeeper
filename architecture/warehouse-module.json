@@ -49,13 +49,13 @@
       "sources": [
         {
           "path": "internal/provider/resource_warehouse.go",
-          "line": 61,
-          "end_line": 82
+          "line": 60,
+          "end_line": 88
         },
         {
           "path": "internal/provider/resource_warehouse.go",
-          "line": 219,
-          "end_line": 312
+          "line": 231,
+          "end_line": 288
         }
       ]
     },
@@ -70,13 +70,13 @@
       "sources": [
         {
           "path": "internal/provider/resource_warehouse.go",
-          "line": 166,
-          "end_line": 188
+          "line": 177,
+          "end_line": 207
         },
         {
           "path": "internal/provider/resource_warehouse.go",
-          "line": 153,
-          "end_line": 155
+          "line": 165,
+          "end_line": 167
         }
       ]
     },
@@ -91,13 +91,13 @@
       "sources": [
         {
           "path": "internal/provider/resource_warehouse.go",
-          "line": 156,
-          "end_line": 162
+          "line": 165,
+          "end_line": 174
         },
         {
           "path": "internal/provider/resource_warehouse.go",
-          "line": 190,
-          "end_line": 215
+          "line": 203,
+          "end_line": 227
         }
       ]
     },
@@ -154,8 +154,8 @@
         },
         {
           "path": "internal/provider/warehouse/storage_profile_schema.go",
-          "line": 21,
-          "end_line": 26
+          "line": 22,
+          "end_line": 27
         }
       ]
     },
@@ -171,17 +171,17 @@
         {
           "path": "internal/provider/warehouse/warehouse.go",
           "line": 89,
-          "end_line": 120
+          "end_line": 138
         },
         {
-          "path": "internal/provider/warehouse/storage_profile.go",
-          "line": 197,
-          "end_line": 203
+          "path": "internal/provider/warehouse/warehouse.go",
+          "line": 146,
+          "end_line": 184
         },
         {
           "path": "internal/provider/warehouse/storage_credential.go",
-          "line": 12,
-          "end_line": 16
+          "line": 11,
+          "end_line": 18
         }
       ]
     },
@@ -196,8 +196,8 @@
       "sources": [
         {
           "path": "internal/provider/warehouse/warehouse.go",
-          "line": 89,
-          "end_line": 133
+          "line": 146,
+          "end_line": 184
         }
       ]
     },
@@ -212,8 +212,8 @@
       "sources": [
         {
           "path": "internal/provider/warehouse/warehouse.go",
-          "line": 135,
-          "end_line": 154
+          "line": 189,
+          "end_line": 205
         },
         {
           "path": "internal/provider/warehouse/storage_profile.go",
@@ -254,8 +254,8 @@
         },
         {
           "path": "internal/provider/warehouse/storage_profile.go",
-          "line": 373,
-          "end_line": 438
+          "line": 404,
+          "end_line": 467
         }
       ]
     },
@@ -270,8 +270,8 @@
       "sources": [
         {
           "path": "internal/provider/warehouse/warehouse.go",
-          "line": 194,
-          "end_line": 230
+          "line": 245,
+          "end_line": 281
         },
         {
           "path": "internal/provider/warehouse/delete_profile.go",
@@ -291,8 +291,8 @@
       "sources": [
         {
           "path": "internal/provider/warehouse/warehouse.go",
-          "line": 156,
-          "end_line": 192
+          "line": 216,
+          "end_line": 243
         }
       ]
     },

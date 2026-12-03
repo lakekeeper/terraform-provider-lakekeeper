@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
@@ -264,20 +265,33 @@ func s3CredentialSchema() rschema.Attribute {
 				MarkdownDescription: "Authenticate to the S3 bucket with an Access Key",
 				Attributes: map[string]rschema.Attribute{
 					"access_key_id": rschema.StringAttribute{
-						Required:            true,
+						Optional:            true,
 						Sensitive:           true,
-						MarkdownDescription: "The access key ID. Required for `aws-access-key` credentials.",
+						MarkdownDescription: "The access key ID. Required for `aws-access-key` credentials unless `access_key_id_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("access_key_id_wo")),
+						},
 					},
+					"access_key_id_wo": writeOnlyStringAttribute("Write-only version of `access_key_id`, for values from ephemeral resources such as `ephemeral.vault_kv_secret_v2`. Exactly one of `access_key_id` and `access_key_id_wo` must be set. Increment `credential_wo_version` when the value changes."),
 					"secret_access_key": rschema.StringAttribute{
-						Required:            true,
+						Optional:            true,
 						Sensitive:           true,
-						MarkdownDescription: "The secret access key. Required for `aws-access-key` credentials.",
+						MarkdownDescription: "The secret access key. Required for `aws-access-key` credentials unless `secret_access_key_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("secret_access_key_wo")),
+						},
 					},
+					"secret_access_key_wo": writeOnlyStringAttribute("Write-only version of `secret_access_key`, for values from ephemeral resources such as `ephemeral.vault_kv_secret_v2`. Exactly one of `secret_access_key` and `secret_access_key_wo` must be set. Increment `credential_wo_version` when the value changes."),
 					"external_id": rschema.StringAttribute{
 						Optional:            true,
 						Sensitive:           true,
-						MarkdownDescription: "The external ID.",
+						MarkdownDescription: "The external ID. Conflicts with `external_id_wo`.",
+						Validators: []validator.String{
+							stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("external_id_wo")),
+						},
 					},
+					"external_id_wo":        writeOnlyStringAttribute("Write-only version of `external_id`, for values from ephemeral resources. Conflicts with `external_id`. Increment `credential_wo_version` when the value changes."),
+					"credential_wo_version": credentialWOVersionAttribute(),
 				},
 			},
 			"cloudflare_r2": rschema.SingleNestedAttribute{
@@ -285,25 +299,42 @@ func s3CredentialSchema() rschema.Attribute {
 				MarkdownDescription: "Authenticate to a Cloudflare R2 Bucket",
 				Attributes: map[string]rschema.Attribute{
 					"access_key_id": rschema.StringAttribute{
-						Required:            true,
+						Optional:            true,
 						Sensitive:           true,
-						MarkdownDescription: "Access key ID used for IO operations of Lakekeeper",
+						MarkdownDescription: "Access key ID used for IO operations of Lakekeeper. Required unless `access_key_id_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("access_key_id_wo")),
+						},
 					},
+					"access_key_id_wo": writeOnlyStringAttribute("Write-only version of `access_key_id`, for values from ephemeral resources. Exactly one of `access_key_id` and `access_key_id_wo` must be set. Increment `credential_wo_version` when the value changes."),
 					"secret_access_key": rschema.StringAttribute{
-						Required:            true,
+						Optional:            true,
 						Sensitive:           true,
-						MarkdownDescription: "Secret key associated with the access key ID",
+						MarkdownDescription: "Secret key associated with the access key ID. Required unless `secret_access_key_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("secret_access_key_wo")),
+						},
 					},
+					"secret_access_key_wo": writeOnlyStringAttribute("Write-only version of `secret_access_key`, for values from ephemeral resources. Exactly one of `secret_access_key` and `secret_access_key_wo` must be set. Increment `credential_wo_version` when the value changes."),
 					"account_id": rschema.StringAttribute{
-						Required:            true,
+						Optional:            true,
 						Sensitive:           true,
-						MarkdownDescription: "Cloudflare account ID, used to determine the temporary credentials",
+						MarkdownDescription: "Cloudflare account ID, used to determine the temporary credentials. Required unless `account_id_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("account_id_wo")),
+						},
 					},
+					"account_id_wo": writeOnlyStringAttribute("Write-only version of `account_id`, for values from ephemeral resources. Exactly one of `account_id` and `account_id_wo` must be set. Increment `credential_wo_version` when the value changes."),
 					"token": rschema.StringAttribute{
-						Required:            true,
+						Optional:            true,
 						Sensitive:           true,
-						MarkdownDescription: "Token associated with the access key ID",
+						MarkdownDescription: "Token associated with the access key ID. Required unless `token_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("token_wo")),
+						},
 					},
+					"token_wo":              writeOnlyStringAttribute("Write-only version of `token`, for values from ephemeral resources. Exactly one of `token` and `token_wo` must be set. Increment `credential_wo_version` when the value changes."),
+					"credential_wo_version": credentialWOVersionAttribute(),
 				},
 			},
 			"aws_system_identity": rschema.SingleNestedAttribute{
@@ -311,10 +342,15 @@ func s3CredentialSchema() rschema.Attribute {
 				MarkdownDescription: "Authenticate to the S3 bucket with AWS System Identity",
 				Attributes: map[string]rschema.Attribute{
 					"external_id": rschema.StringAttribute{
-						Required:            true,
+						Optional:            true,
 						Sensitive:           true,
-						MarkdownDescription: "Required for `aws-system-identity` credentials",
+						MarkdownDescription: "Required for `aws-system-identity` credentials unless `external_id_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("external_id_wo")),
+						},
 					},
+					"external_id_wo":        writeOnlyStringAttribute("Write-only version of `external_id`, for values from ephemeral resources. Exactly one of `external_id` and `external_id_wo` must be set. Increment `credential_wo_version` when the value changes."),
+					"credential_wo_version": credentialWOVersionAttribute(),
 				},
 			},
 		},
@@ -331,10 +367,15 @@ func adlsCredentialSchema() rschema.Attribute {
 				MarkdownDescription: "Authenticate to ADLS with Shared Access Key",
 				Attributes: map[string]rschema.Attribute{
 					"key": rschema.StringAttribute{
-						Required:            true,
+						Optional:            true,
 						Sensitive:           true,
-						MarkdownDescription: "The shared access key. Required for `azure-shared-access-key` credentials.",
+						MarkdownDescription: "The shared access key. Required for `azure-shared-access-key` credentials unless `key_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("key_wo")),
+						},
 					},
+					"key_wo":                writeOnlyStringAttribute("Write-only version of `key`, for values from ephemeral resources. Exactly one of `key` and `key_wo` must be set. Increment `credential_wo_version` when the value changes."),
+					"credential_wo_version": credentialWOVersionAttribute(),
 				},
 			},
 			"client_credentials": rschema.SingleNestedAttribute{
@@ -342,17 +383,33 @@ func adlsCredentialSchema() rschema.Attribute {
 				MarkdownDescription: "Authenticate to ADLS with Client Credentials",
 				Attributes: map[string]rschema.Attribute{
 					"client_id": rschema.StringAttribute{
-						Required:  true,
-						Sensitive: true,
+						Optional:            true,
+						Sensitive:           true,
+						MarkdownDescription: "The client ID. Required unless `client_id_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("client_id_wo")),
+						},
 					},
+					"client_id_wo": writeOnlyStringAttribute("Write-only version of `client_id`, for values from ephemeral resources. Exactly one of `client_id` and `client_id_wo` must be set. Increment `credential_wo_version` when the value changes."),
 					"client_secret": rschema.StringAttribute{
-						Required:  true,
-						Sensitive: true,
+						Optional:            true,
+						Sensitive:           true,
+						MarkdownDescription: "The client secret. Required unless `client_secret_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("client_secret_wo")),
+						},
 					},
+					"client_secret_wo": writeOnlyStringAttribute("Write-only version of `client_secret`, for values from ephemeral resources. Exactly one of `client_secret` and `client_secret_wo` must be set. Increment `credential_wo_version` when the value changes."),
 					"tenant_id": rschema.StringAttribute{
-						Required:  true,
-						Sensitive: true,
+						Optional:            true,
+						Sensitive:           true,
+						MarkdownDescription: "The tenant ID. Required unless `tenant_id_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("tenant_id_wo")),
+						},
 					},
+					"tenant_id_wo":          writeOnlyStringAttribute("Write-only version of `tenant_id`, for values from ephemeral resources. Exactly one of `tenant_id` and `tenant_id_wo` must be set. Increment `credential_wo_version` when the value changes."),
+					"credential_wo_version": credentialWOVersionAttribute(),
 				},
 			},
 			"azure_system_identity": rschema.SingleNestedAttribute{
@@ -380,10 +437,15 @@ func gcsCredentialSchema() rschema.Attribute {
 				MarkdownDescription: "Authenticate to the GCS bucket with a Service Account Key",
 				Attributes: map[string]rschema.Attribute{
 					"key": rschema.StringAttribute{
-						Required:            true,
+						Optional:            true,
 						Sensitive:           true,
-						MarkdownDescription: "Required for `service-account-key` credentials.",
+						MarkdownDescription: "Required for `service-account-key` credentials unless `key_wo` is set.",
+						Validators: []validator.String{
+							stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("key_wo")),
+						},
 					},
+					"key_wo":                writeOnlyStringAttribute("Write-only version of `key`, for values from ephemeral resources. Exactly one of `key` and `key_wo` must be set. Increment `credential_wo_version` when the value changes."),
+					"credential_wo_version": credentialWOVersionAttribute(),
 				},
 			},
 			"gcp_system_identity": rschema.SingleNestedAttribute{
@@ -398,5 +460,26 @@ func gcsCredentialSchema() rschema.Attribute {
 				},
 			},
 		},
+	}
+}
+
+// writeOnlyStringAttribute returns a credential secret that Terraform keeps
+// out of the plan and state, so it can accept values from ephemeral resources.
+func writeOnlyStringAttribute(description string) rschema.StringAttribute {
+	return rschema.StringAttribute{
+		Optional:            true,
+		WriteOnly:           true,
+		MarkdownDescription: description,
+	}
+}
+
+// credentialWOVersionAttribute returns the version trigger for a credential
+// block's write-only attributes. Write-only values never produce a plan
+// difference, so incrementing this attribute is what makes Terraform call
+// Update with a rotated secret.
+func credentialWOVersionAttribute() rschema.Int64Attribute {
+	return rschema.Int64Attribute{
+		Optional:            true,
+		MarkdownDescription: "Version trigger for the write-only attributes in this credential block. Write-only values are never stored in state, so Terraform cannot detect a rotated secret on its own; increment this value after rotating one to send the new value to Lakekeeper. It may be omitted when no write-only attribute is used.",
 	}
 }

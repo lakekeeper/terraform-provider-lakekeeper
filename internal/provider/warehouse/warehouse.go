@@ -86,6 +86,57 @@ func (m ResourceModel) WarehouseRequest() (*api.CreateWarehouseRequest, error) {
 	return &req, nil
 }
 
+// WithWriteOnly returns m with the write-only credential values taken from
+// config. Write-only attributes are always null in the plan and state, so the
+// plan cannot supply them; config is the only place they exist. Regular
+// credential values are kept from m, the plan.
+//
+// Call it before WarehouseRequest in Create and Update. A model whose storage
+// profile or credential is missing, duplicated or of another type is returned
+// unchanged, so WarehouseRequest reports the underlying problem.
+func (m ResourceModel) WithWriteOnly(config ResourceModel) (ResourceModel, error) {
+	if m.StorageProfile == nil || config.StorageProfile == nil {
+		return m, nil
+	}
+
+	planProfile, err := m.StorageProfile.selected()
+	if err != nil {
+		return m, nil //nolint:nilerr // WarehouseRequest reports the selection problem.
+	}
+
+	configProfile, err := config.StorageProfile.selected()
+	if err != nil {
+		return m, nil //nolint:nilerr // WarehouseRequest reports the selection problem.
+	}
+
+	if planProfile.kind() != configProfile.kind() {
+		return m, nil //nolint:nilerr // WarehouseRequest reports the selection problem.
+	}
+
+	planCredential, err := planProfile.credential()
+	if err != nil {
+		return m, nil //nolint:nilerr // WarehouseRequest reports the selection problem.
+	}
+
+	configCredential, err := configProfile.credential()
+	if err != nil {
+		return m, nil //nolint:nilerr // WarehouseRequest reports the selection problem.
+	}
+
+	credential, err := planCredential.withWriteOnly(configCredential)
+	if err != nil {
+		return ResourceModel{}, err
+	}
+
+	profile, err := planProfile.withCredential(credential)
+	if err != nil {
+		return ResourceModel{}, err
+	}
+
+	m.StorageProfile = profile.resourceModel()
+	return m, nil
+}
+
 // Refresh builds the resource model from the warehouse returned by the
 // server. Lakekeeper never returns the storage credential, and managed access
 // is read separately, so both are taken from prior: pass the plan in Create

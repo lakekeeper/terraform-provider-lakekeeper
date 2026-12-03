@@ -752,6 +752,70 @@ func TestAccLakekeeperWarehouse_protectedBlocksDestroy(t *testing.T) {
 	})
 }
 
+func TestAccLakekeeperWarehouse_writeOnlyCredentials(t *testing.T) {
+	rName := acctest.RandString(8)
+
+	project := testutil.CreateProject(t)
+
+	config := func(secret string, version int) string {
+		return fmt.Sprintf(`
+		resource "lakekeeper_warehouse" "wo" {
+			name = "%s"
+			project_id = "%s"
+			storage_profile = {
+				s3 = {
+					bucket = "testacc"
+					endpoint = "http://minio:9000/"
+					region = "eu-west-1"
+					sts_enabled = false
+					remote_signing_url_style = "path"
+					credential = {
+						access_key = {
+							access_key_id_wo     = "minio-root-user"
+							secret_access_key_wo = "%s"
+							credential_wo_version = %d
+						}
+					}
+				}
+			}
+		}
+		`, rName, project.ID, secret, version)
+	}
+
+	resource.ParallelTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckLakekeeperWarehouseDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: config("minio-root-password", 1),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrSet("lakekeeper_warehouse.wo", "id"),
+					resource.TestCheckResourceAttr("lakekeeper_warehouse.wo", "storage_profile.s3.credential.access_key.credential_wo_version", "1"),
+					// Write-only values are never stored in the plan or state.
+					resource.TestCheckNoResourceAttr("lakekeeper_warehouse.wo", "storage_profile.s3.credential.access_key.access_key_id_wo"),
+					resource.TestCheckNoResourceAttr("lakekeeper_warehouse.wo", "storage_profile.s3.credential.access_key.secret_access_key_wo"),
+					resource.TestCheckNoResourceAttr("lakekeeper_warehouse.wo", "storage_profile.s3.credential.access_key.access_key_id"),
+					resource.TestCheckNoResourceAttr("lakekeeper_warehouse.wo", "storage_profile.s3.credential.access_key.secret_access_key"),
+				),
+			},
+			{
+				// Rotating the write-only secret only reaches Lakekeeper when
+				// the version trigger changes.
+				Config: config("minio-root-password-1", 2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("lakekeeper_warehouse.wo", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("lakekeeper_warehouse.wo", "storage_profile.s3.credential.access_key.credential_wo_version", "2"),
+					resource.TestCheckNoResourceAttr("lakekeeper_warehouse.wo", "storage_profile.s3.credential.access_key.secret_access_key_wo"),
+				),
+			},
+		},
+	})
+}
+
 func testAccCheckLakekeeperWarehouseDestroy(s *terraform.State) error {
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "lakekeeper_warehouse" {
