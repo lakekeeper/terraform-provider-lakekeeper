@@ -3,14 +3,14 @@
   "diagram_type": "dataflow",
   "meta": {
     "title": "Warehouse module: terraform-provider-lakekeeper",
-    "output": ".archify/dataflow-warehouse-module-20261124-160611/warehouse-module.html",
+    "output": ".archify/dataflow-warehouse-module-20261203-132943/warehouse-module.html",
     "quality_profile": "showcase",
     "locale": "en",
     "repository": {
       "url": "git@github.com:lakekeeper/terraform-provider-lakekeeper.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "2b9a53fd9886cbeb15c9616c1a573649005c3bfb"
+      "revision": "de8206b4878b69eb0afa3ff7d564c8cee5211ad8"
     },
     "legend": {
       "entries": {
