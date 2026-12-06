@@ -1,0 +1,11 @@
+# Later matching rules override earlier ones.
+
+# Provider code, docs, tests: either maintainer can review
+*                           @baptistegh @Midor
+
+# Governance and supply chain: Lakekeeper org sign-off
+/.github/                   @Midor
+/.goreleaser.yml            @Midor
+/release-please-config.json @Midor
+/MAINTAINERS.md             @Midor
+/LICENSE                    @Midor
