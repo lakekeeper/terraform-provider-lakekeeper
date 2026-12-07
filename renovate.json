@@ -8,6 +8,7 @@
     "customManagers:githubActionsVersions",
     "helpers:pinGitHubActionDigests"
   ],
+  "postUpdateOptions": ["gomodTidy"],
   "packageRules": [
     {
       "matchDepNames": ["go", "golang"],
