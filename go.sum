@@ -527,6 +527,8 @@ github.com/kylelemons/godebug v1.1.0 h1:RPNrshWIDI6G2gRW9EHilWtl7Z6Sb1BR0xunSBf0
 github.com/kylelemons/godebug v1.1.0/go.mod h1:9/0rRGxNHcop5bhtWyNeEfOS8JIWk580+fNqagV/RAw=
 github.com/lakekeeper/go-lakekeeper v0.1.1-0.20261126064646-7bc94e6a9222 h1:i6LmjYKkojkKR19N1uZtVWsD9DXgX1Jp/237q0ayvGE=
 github.com/lakekeeper/go-lakekeeper v0.1.1-0.20261126064646-7bc94e6a9222/go.mod h1:zKK6b1IcSmsn8Ohnt+cANg3GUOq4rt6mFTS4kBBRkFQ=
+github.com/lakekeeper/go-lakekeeper v0.1.1-0.20261207134445-0853a9f2b1d7 h1:1/VJO8Lg1Uu92gTevxT7lTSgQYFH9UnyV7T2FLypH3g=
+github.com/lakekeeper/go-lakekeeper v0.1.1-0.20261207134445-0853a9f2b1d7/go.mod h1:FzjrjDSNUevtdQCYFmq+JbarD9m1W6mdRnIQ3uFK+V4=
 github.com/ldez/exptostd v0.4.5 h1:kv2ZGUVI6VwRfp/+bcQ6Nbx0ghFWcGIKInkG/oFn1aQ=
 github.com/ldez/exptostd v0.4.5/go.mod h1:QRjHRMXJrCTIm9WxVNH6VW7oN7KrGSht69bIRwvdFsM=
 github.com/ldez/gomoddirectives v0.10.0 h1:Zb23rfMMkG21B6pZ9OfESzemByP5Qr7YvWcXQZE/S3Q=
