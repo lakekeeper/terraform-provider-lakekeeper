@@ -240,7 +240,7 @@ func CreateView(t *testing.T, projectID string, warehouse *api.Warehouse, namesp
 	}
 
 	version, err := view.NewVersion(1, 1,
-		[]view.Representation{view.NewRepresentation("SELECT 1", "trino")},
+		[]view.Representation{view.NewRepresentation(view.Representation{SQL: "SELECT 1", Dialect: "trino"})},
 		catalog.ToIdentifier(namespace))
 	if err != nil {
 		t.Fatalf("could not build test view version: %v", err)
