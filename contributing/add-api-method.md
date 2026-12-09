@@ -44,7 +44,7 @@ Below, `<Thing>` is the object the endpoint returns, for example `Role`.
 
 3. **Expose enums as string constants.** An enum field is a plain `string`, with a comment naming its constants (`UserType string`, see `User`). Add the constants to [`constants.go`](../internal/provider/api/constants.go) in their own `const` block; their values are the Lakekeeper wire values. Convert at the boundary: `string(u.UserType)` in `userFromSDK`, and `managementv1.UserType(*req.UserType)` in `ProvisionUser`. Resources use the constants in schemas, validators and descriptions, as [`datasource_user.go`](../internal/provider/datasource_user.go) does with `api.UserTypeHuman`.
 
-4. **Write the method and wrap its error.** The signature takes `ctx context.Context` first and returns the SDK-neutral type and an `error`. Pass every error from a façade call through `wrapErr(err)`:
+4. **Write the method and wrap its error.** The signature takes `ctx context.Context` first and returns the SDK-neutral type and an `error`. Take a `projectID` only if the method sends it, through `lakekeeper.WithProject` or the `x-project-id` header: warehouses and namespaces are addressed by an ID that is unique across projects, so their methods take none. Pass every error from a façade call through `wrapErr(err)`:
 
    ```go
    // GetRole returns a role.

@@ -107,7 +107,7 @@ func CreateWarehouse(t *testing.T, projectID, keyPrefix string) *api.Warehouse {
 		ctx := context.Background()
 		var err error
 		for attempt := 0; attempt < 30; attempt++ {
-			if err = TestLakekeeperClient.DeleteWarehouse(ctx, projectID, warehouseID, true); err == nil {
+			if err = TestLakekeeperClient.DeleteWarehouse(ctx, warehouseID, true); err == nil {
 				return
 			}
 			if !strings.Contains(err.Error(), "WarehouseHasUnfinishedTasks") {
@@ -118,7 +118,7 @@ func CreateWarehouse(t *testing.T, projectID, keyPrefix string) *api.Warehouse {
 		t.Fatalf("could not cleanup test warehouse: %v", err)
 	})
 
-	warehouse, err := TestLakekeeperClient.GetWarehouse(t.Context(), projectID, warehouseID)
+	warehouse, err := TestLakekeeperClient.GetWarehouse(t.Context(), warehouseID)
 	if err != nil {
 		t.Fatalf("could not create test warehouse: %v", err)
 	}

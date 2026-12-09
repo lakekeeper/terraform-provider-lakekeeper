@@ -167,7 +167,7 @@ func TestErrorsCarryStatusCode(t *testing.T) {
 	}
 
 	// Generated client.
-	if _, err := c.GetNamespaceManagedAccess(ctx, "p", "n"); !IsNotFound(err) {
+	if _, err := c.GetNamespaceManagedAccess(ctx, "n"); !IsNotFound(err) {
 		t.Fatalf("GetNamespaceManagedAccess: IsNotFound(%v) = false", err)
 	}
 
@@ -217,7 +217,7 @@ func TestNamespaceAssignmentsWireFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := c.GetNamespaceAssignments(ctx, "p", "n")
+	got, err := c.GetNamespaceAssignments(ctx, "n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +229,7 @@ func TestNamespaceAssignmentsWireFormat(t *testing.T) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 
-	if err := c.UpdateNamespaceAssignments(ctx, "p", "n", nil, want[:1]); err != nil {
+	if err := c.UpdateNamespaceAssignments(ctx, "n", nil, want[:1]); err != nil {
 		t.Fatal(err)
 	}
 	wantBody := map[string]any{"deletes": []any{map[string]any{"type": "select", "role": "r1"}}}
@@ -269,7 +269,7 @@ func TestGetAssignmentsRejectsMalformedResponses(t *testing.T) {
 			} else if _, ok := errors.AsType[*Error](err); !ok {
 				t.Errorf("GetProjectAssignments: %T is not an *Error", err)
 			}
-			if got, err := c.GetNamespaceAssignments(t.Context(), "p", "n"); err == nil {
+			if got, err := c.GetNamespaceAssignments(t.Context(), "n"); err == nil {
 				t.Errorf("GetNamespaceAssignments accepted it: %+v", got)
 			} else if _, ok := errors.AsType[*Error](err); !ok {
 				t.Errorf("GetNamespaceAssignments: %T is not an *Error", err)
@@ -281,7 +281,7 @@ func TestGetAssignmentsRejectsMalformedResponses(t *testing.T) {
 	if got, err := c.GetProjectAssignments(t.Context(), "p"); err != nil || got == nil || len(got) != 0 {
 		t.Errorf("GetProjectAssignments with an empty list: %+v, %v", got, err)
 	}
-	if got, err := c.GetNamespaceAssignments(t.Context(), "p", "n"); err != nil || got == nil || len(got) != 0 {
+	if got, err := c.GetNamespaceAssignments(t.Context(), "n"); err != nil || got == nil || len(got) != 0 {
 		t.Errorf("GetNamespaceAssignments with an empty list: %+v, %v", got, err)
 	}
 }

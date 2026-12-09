@@ -58,10 +58,9 @@ func (c *Client) CreateWarehouse(ctx context.Context, projectID string, req Crea
 	return w.Id, nil
 }
 
-// GetWarehouse returns a warehouse.
-//
-// The warehouse ID selects the project, so projectID is not sent.
-func (c *Client) GetWarehouse(ctx context.Context, projectID, warehouseID string) (*Warehouse, error) {
+// GetWarehouse returns a warehouse. The warehouse ID is unique across
+// projects, so no project ID is needed.
+func (c *Client) GetWarehouse(ctx context.Context, warehouseID string) (*Warehouse, error) {
 	w, err := c.sdk.Warehouses.Get(ctx, warehouseID)
 	if err != nil {
 		return nil, wrapErr(err)
@@ -103,36 +102,36 @@ func (c *Client) LookupWarehouseID(ctx context.Context, projectID, name string) 
 
 // DeleteWarehouse deletes a warehouse. With force, the warehouse is deleted
 // even if it is protected or not empty.
-func (c *Client) DeleteWarehouse(ctx context.Context, projectID, warehouseID string, force bool) error {
+func (c *Client) DeleteWarehouse(ctx context.Context, warehouseID string, force bool) error {
 	// The Warehouses façade has no force flag.
 	resp, err := c.sdk.WarehouseAPI.DeleteWarehouse(ctx, warehouseID).Force(force).Execute()
 	return wrapGenErr("delete warehouse", resp, err)
 }
 
 // ActivateWarehouse activates a warehouse.
-func (c *Client) ActivateWarehouse(ctx context.Context, projectID, warehouseID string) error {
+func (c *Client) ActivateWarehouse(ctx context.Context, warehouseID string) error {
 	return wrapErr(c.sdk.Warehouses.Activate(ctx, warehouseID))
 }
 
 // DeactivateWarehouse deactivates a warehouse.
-func (c *Client) DeactivateWarehouse(ctx context.Context, projectID, warehouseID string) error {
+func (c *Client) DeactivateWarehouse(ctx context.Context, warehouseID string) error {
 	return wrapErr(c.sdk.Warehouses.Deactivate(ctx, warehouseID))
 }
 
 // RenameWarehouse renames a warehouse.
-func (c *Client) RenameWarehouse(ctx context.Context, projectID, warehouseID, newName string) error {
+func (c *Client) RenameWarehouse(ctx context.Context, warehouseID, newName string) error {
 	_, err := c.sdk.Warehouses.Rename(ctx, warehouseID, managementv1.NewRenameWarehouseRequest(newName))
 	return wrapErr(err)
 }
 
 // SetWarehouseProtection sets the protection flag of a warehouse.
-func (c *Client) SetWarehouseProtection(ctx context.Context, projectID, warehouseID string, protected bool) error {
+func (c *Client) SetWarehouseProtection(ctx context.Context, warehouseID string, protected bool) error {
 	_, err := c.sdk.Warehouses.SetProtection(ctx, warehouseID, managementv1.NewSetProtectionRequest(protected))
 	return wrapErr(err)
 }
 
 // UpdateWarehouseDeleteProfile replaces the delete profile of a warehouse.
-func (c *Client) UpdateWarehouseDeleteProfile(ctx context.Context, projectID, warehouseID string, dp DeleteProfile) error {
+func (c *Client) UpdateWarehouseDeleteProfile(ctx context.Context, warehouseID string, dp DeleteProfile) error {
 	p, err := deleteProfileToSDK(dp)
 	if err != nil {
 		return err
@@ -144,7 +143,7 @@ func (c *Client) UpdateWarehouseDeleteProfile(ctx context.Context, projectID, wa
 
 // UpdateWarehouseStorage replaces the storage profile and storage credential
 // of a warehouse.
-func (c *Client) UpdateWarehouseStorage(ctx context.Context, projectID, warehouseID string, sp StorageProfile, sc StorageCredential) error {
+func (c *Client) UpdateWarehouseStorage(ctx context.Context, warehouseID string, sp StorageProfile, sc StorageCredential) error {
 	p, err := storageProfileToSDK(sp)
 	if err != nil {
 		return err
