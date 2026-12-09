@@ -273,6 +273,7 @@ func TestWire(t *testing.T) {
 	step("UpdateNamespaceAssignments", func() (any, error) {
 		return none(c.UpdateNamespaceAssignments(ctx, "n1", writes, deletes))
 	})
+	step("UpdateNamespaceAssignments deletes only", func() (any, error) { return none(c.UpdateNamespaceAssignments(ctx, "n1", nil, deletes)) })
 
 	step("ListNamespaces", func() (any, error) { return c.ListNamespaces(ctx, "w1", nil) })
 	step("ListNamespaces with parent", func() (any, error) { return c.ListNamespaces(ctx, "w1", []string{"sales"}) })

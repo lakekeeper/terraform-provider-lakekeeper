@@ -197,47 +197,6 @@ func TestCatalogDecodeErrorCarriesStatusCode(t *testing.T) {
 	}
 }
 
-func TestNamespaceAssignmentsWireFormat(t *testing.T) {
-	var body map[string]any
-	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if r.Method == http.MethodGet {
-			_, _ = w.Write([]byte(`{"assignments":[{"type":"select","role":"r1"},{"type":"describe","user":"u1"}]}`))
-			return
-		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			t.Fatal(err)
-		}
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	defer s.Close()
-	ctx := context.Background()
-	c, err := NewStaticTokenClient(ctx, s.URL, "test")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	got, err := c.GetNamespaceAssignments(ctx, "n")
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []Assignment{
-		{Assignee: RoleAssignee("r1"), Assignment: "select"},
-		{Assignee: UserAssignee("u1"), Assignment: "describe"},
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %v, want %v", got, want)
-	}
-
-	if err := c.UpdateNamespaceAssignments(ctx, "n", nil, want[:1]); err != nil {
-		t.Fatal(err)
-	}
-	wantBody := map[string]any{"deletes": []any{map[string]any{"type": "select", "role": "r1"}}}
-	if !reflect.DeepEqual(body, wantBody) {
-		t.Fatalf("body %v, want %v", body, wantBody)
-	}
-}
-
 // cannedServer answers every request with status and body, and returns a
 // client for it.
 func cannedServer(t *testing.T, status int, body string) *Client {
@@ -283,40 +242,6 @@ func TestGetAssignmentsRejectsMalformedResponses(t *testing.T) {
 	}
 	if got, err := c.GetNamespaceAssignments(t.Context(), "n"); err != nil || got == nil || len(got) != 0 {
 		t.Errorf("GetNamespaceAssignments with an empty list: %+v, %v", got, err)
-	}
-}
-
-func TestUserIDIsPathEscaped(t *testing.T) {
-	var paths []string
-	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		paths = append(paths, r.Method+" "+r.URL.EscapedPath())
-		if r.Method == http.MethodDelete {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"id":"oidc~a/b","name":"n","user-type":"human","created-at":"2025-01-01T00:00:00Z","last-updated-with":"create-endpoint"}`))
-	}))
-	defer s.Close()
-	ctx := t.Context()
-	c, err := NewStaticTokenClient(ctx, s.URL, "test")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	u, err := c.GetUser(ctx, "oidc~a/b")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if u.ID != "oidc~a/b" {
-		t.Errorf("user ID %q", u.ID)
-	}
-	if err := c.DeleteUser(ctx, "oidc~a/b"); err != nil {
-		t.Fatal(err)
-	}
-	want := []string{"GET /management/v1/user/oidc~a%2Fb", "DELETE /management/v1/user/oidc~a%2Fb"}
-	if !reflect.DeepEqual(paths, want) {
-		t.Errorf("paths %q, want %q", paths, want)
 	}
 }
 
