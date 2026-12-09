@@ -3,14 +3,14 @@
   "diagram_type": "sequence",
   "meta": {
     "title": "Apply sequence: one terraform apply through the provider",
-    "output": ".archify/sequence-apply-sequence-20261126-082249/apply-sequence.html",
+    "output": ".archify/sequence-apply-sequence-20261209-120325/apply-sequence.html",
     "quality_profile": "showcase",
     "locale": "en",
     "repository": {
       "url": "git@github.com:lakekeeper/terraform-provider-lakekeeper.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "2c24bd082c8abd4f1fb91c293a32d80d637be693"
+      "revision": "884dd6255f6ee4178a166c3ef0a852938ab85b9e"
     }
   },
   "participants": [

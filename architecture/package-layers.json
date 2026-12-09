@@ -3,14 +3,14 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "Package layers: terraform-provider-lakekeeper",
-    "output": ".archify/architecture-package-layers-20261126-082254/package-layers.html",
+    "output": ".archify/architecture-package-layers-20261209-120506/package-layers.html",
     "quality_profile": "showcase",
     "locale": "en",
     "repository": {
       "url": "git@github.com:lakekeeper/terraform-provider-lakekeeper.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "2c24bd082c8abd4f1fb91c293a32d80d637be693"
+      "revision": "884dd6255f6ee4178a166c3ef0a852938ab85b9e"
     }
   },
   "components": [
@@ -73,8 +73,8 @@
       "pos": [330, 400],
       "size": [190, 64],
       "sources": [
-        { "path": "internal/provider/warehouse/warehouse.go", "line": 54, "end_line": 54, "label": "ResourceModel.WarehouseRequest" },
-        { "path": "internal/provider/warehouse/warehouse.go", "line": 95, "end_line": 95, "label": "Refresh(prior, warehouse)" },
+        { "path": "internal/provider/warehouse/warehouse.go", "line": 55, "end_line": 55, "label": "ResourceModel.WarehouseRequest" },
+        { "path": "internal/provider/warehouse/warehouse.go", "line": 160, "end_line": 160, "label": "Refresh(prior, warehouse)" },
         { "path": "internal/provider/resource_warehouse.go", "line": 45, "end_line": 45, "label": "warehouse.ResourceSchema()" }
       ]
     },
