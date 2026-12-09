@@ -300,7 +300,9 @@ func (c *Client) GetUser(ctx context.Context, id string) (*User, error) {
 	return userFromSDK(u), nil
 }
 
-// Whoami returns the user the client is authenticated as.
+// Whoami returns the user the client is authenticated as. It maps its own
+// fields: the SDK returns a WhoamiResponse, which has one more field than
+// managementv1.User, so userFromSDK cannot take it.
 func (c *Client) Whoami(ctx context.Context) (*User, error) {
 	u, err := c.sdk.Users.Whoami(ctx)
 	if err != nil {
