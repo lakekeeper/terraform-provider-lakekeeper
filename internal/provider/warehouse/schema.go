@@ -94,7 +94,7 @@ func DataSourceSchema() dschema.Schema {
 				Required:            true,
 			},
 			"project_id": dschema.StringAttribute{
-				MarkdownDescription: "The project ID to which the warehouse belongs. If not provided, the default project will be used.",
+				MarkdownDescription: "The project ID to which the warehouse belongs.",
 				Required:            true,
 			},
 			"name": dschema.StringAttribute{
