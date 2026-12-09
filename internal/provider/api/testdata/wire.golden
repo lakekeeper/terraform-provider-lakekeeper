@@ -340,7 +340,7 @@
 
 ## GetNamespaceManagedAccess
 > GET /management/v1/permissions/namespace/n1
-< *bool true
+< bool true
 
 ## SetNamespaceManagedAccess
 > POST /management/v1/permissions/namespace/n1/managed-access

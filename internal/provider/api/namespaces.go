@@ -37,15 +37,13 @@ func (c *Client) UpdateNamespaceAssignments(ctx context.Context, namespaceID str
 	return wrapGenErr("update namespace assignments", resp, err)
 }
 
-// GetNamespaceManagedAccess returns the namespace's managed-access flag. It
-// never returns nil without an error: a response without the flag fails to
-// decode.
-func (c *Client) GetNamespaceManagedAccess(ctx context.Context, namespaceID string) (*bool, error) {
+// GetNamespaceManagedAccess returns the namespace's managed-access flag.
+func (c *Client) GetNamespaceManagedAccess(ctx context.Context, namespaceID string) (bool, error) {
 	r, resp, err := c.sdk.PermissionsOpenfgaAPI.GetNamespaceById(ctx, namespaceID).Execute()
 	if err != nil {
-		return nil, wrapGenErr("get namespace authz properties", resp, err)
+		return false, wrapGenErr("get namespace authz properties", resp, err)
 	}
-	return new(r.ManagedAccess), nil
+	return r.ManagedAccess, nil
 }
 
 // SetNamespaceManagedAccess enables or disables managed access on a namespace.

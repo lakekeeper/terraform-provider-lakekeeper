@@ -386,3 +386,14 @@ func TestRoleExists(t *testing.T) {
 		})
 	}
 }
+
+// A missing managed-access flag must fail, not read as false.
+func TestGetManagedAccessRejectsMissingFlag(t *testing.T) {
+	c := cannedServer(t, http.StatusOK, `{"managed-access-inherited":false}`)
+	if got, err := c.GetNamespaceManagedAccess(t.Context(), "n"); err == nil {
+		t.Errorf("GetNamespaceManagedAccess accepted it: %v", got)
+	}
+	if got, err := c.GetWarehouseManagedAccess(t.Context(), "w"); err == nil {
+		t.Errorf("GetWarehouseManagedAccess accepted it: %v", got)
+	}
+}

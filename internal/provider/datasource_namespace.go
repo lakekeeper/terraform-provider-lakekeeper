@@ -107,8 +107,5 @@ func readExistingNamespace(ctx context.Context, client *api.Client, project, war
 	if err != nil {
 		return "", false, err
 	}
-	if managed == nil {
-		return "", false, fmt.Errorf("response has no managed-access field")
-	}
-	return id, *managed, nil
+	return id, managed, nil
 }

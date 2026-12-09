@@ -191,11 +191,7 @@ func (r *lakekeeperNamespaceResource) Read(ctx context.Context, req resource.Rea
 			resp.Diagnostics.AddError("Cannot read managed access", err.Error())
 			return
 		}
-		if managed == nil {
-			resp.Diagnostics.AddError("Cannot read managed access", "Response has no managed-access field")
-			return
-		}
-		state.ManagedAccess = types.BoolValue(*managed)
+		state.ManagedAccess = types.BoolValue(managed)
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
