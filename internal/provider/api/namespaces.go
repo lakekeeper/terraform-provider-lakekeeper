@@ -13,11 +13,11 @@ import (
 	lakekeeper "github.com/lakekeeper/go-lakekeeper/pkg/client"
 )
 
-// Namespace permissions are addressed by namespace ID alone, so projectID is
-// not sent; it stays in the signatures for the callers.
+// Namespace permissions are addressed by namespace ID alone, so these methods
+// take no project ID.
 
 // GetNamespaceAssignments lists all direct assignments on a namespace.
-func (c *Client) GetNamespaceAssignments(ctx context.Context, projectID, namespaceID string) ([]Assignment, error) {
+func (c *Client) GetNamespaceAssignments(ctx context.Context, namespaceID string) ([]Assignment, error) {
 	r, resp, err := c.sdk.PermissionsOpenfgaAPI.GetNamespaceAssignmentsById(ctx, namespaceID).Execute()
 	if err != nil {
 		return nil, wrapGenErr("get namespace assignments", resp, err)
@@ -27,7 +27,7 @@ func (c *Client) GetNamespaceAssignments(ctx context.Context, projectID, namespa
 
 // UpdateNamespaceAssignments adds writes and removes deletes in one request.
 // Empty lists are omitted from the request.
-func (c *Client) UpdateNamespaceAssignments(ctx context.Context, projectID, namespaceID string, writes, deletes []Assignment) error {
+func (c *Client) UpdateNamespaceAssignments(ctx context.Context, namespaceID string, writes, deletes []Assignment) error {
 	w, d, err := writesAndDeletes[managementv1.NamespaceAssignment](writes, deletes)
 	if err != nil {
 		return err
@@ -37,19 +37,17 @@ func (c *Client) UpdateNamespaceAssignments(ctx context.Context, projectID, name
 	return wrapGenErr("update namespace assignments", resp, err)
 }
 
-// GetNamespaceManagedAccess returns the namespace's managed-access flag. It
-// never returns nil without an error: a response without the flag fails to
-// decode.
-func (c *Client) GetNamespaceManagedAccess(ctx context.Context, projectID, namespaceID string) (*bool, error) {
+// GetNamespaceManagedAccess returns the namespace's managed-access flag.
+func (c *Client) GetNamespaceManagedAccess(ctx context.Context, namespaceID string) (bool, error) {
 	r, resp, err := c.sdk.PermissionsOpenfgaAPI.GetNamespaceById(ctx, namespaceID).Execute()
 	if err != nil {
-		return nil, wrapGenErr("get namespace authz properties", resp, err)
+		return false, wrapGenErr("get namespace authz properties", resp, err)
 	}
-	return new(r.ManagedAccess), nil
+	return r.ManagedAccess, nil
 }
 
 // SetNamespaceManagedAccess enables or disables managed access on a namespace.
-func (c *Client) SetNamespaceManagedAccess(ctx context.Context, projectID, namespaceID string, managed bool) error {
+func (c *Client) SetNamespaceManagedAccess(ctx context.Context, namespaceID string, managed bool) error {
 	resp, err := c.sdk.PermissionsOpenfgaAPI.SetNamespaceManagedAccess(ctx, namespaceID).
 		SetManagedAccessRequest(*managementv1.NewSetManagedAccessRequest(managed)).Execute()
 	return wrapGenErr("set namespace managed access", resp, err)

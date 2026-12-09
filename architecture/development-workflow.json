@@ -3,14 +3,14 @@
   "diagram_type": "workflow",
   "meta": {
     "title": "Development workflow: from edit to release",
-    "output": ".archify/workflow-development-workflow-20261126-082301/development-workflow.html",
+    "output": ".archify/workflow-development-workflow-20261209-120337/development-workflow.html",
     "quality_profile": "showcase",
     "locale": "en",
     "repository": {
       "url": "git@github.com:lakekeeper/terraform-provider-lakekeeper.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "2c24bd082c8abd4f1fb91c293a32d80d637be693"
+      "revision": "884dd6255f6ee4178a166c3ef0a852938ab85b9e"
     },
     "legend": {
       "entries": {

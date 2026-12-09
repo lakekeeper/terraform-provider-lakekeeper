@@ -31,7 +31,7 @@ func (a warehouseScopeAdapter) ApplyGrants(ctx context.Context, scope assignment
 // and GetWarehouse answers a missing warehouse with 404 under every
 // authorization backend.
 func (a warehouseScopeAdapter) ScopeExists(ctx context.Context, scope assignmentScope) (bool, error) {
-	_, err := a.client.GetWarehouse(ctx, "", scope[warehouseIDAttributeName])
+	_, err := a.client.GetWarehouse(ctx, scope[warehouseIDAttributeName])
 	if api.IsNotFound(err) {
 		return false, nil
 	}

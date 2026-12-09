@@ -44,7 +44,7 @@ func verifyWarehouse(ctx context.Context, client *api.Client, projectID, warehou
 			return fmt.Errorf("project and warehouse must be UUIDs")
 		}
 	}
-	w, err := client.GetWarehouse(ctx, projectID, warehouseID)
+	w, err := client.GetWarehouse(ctx, warehouseID)
 	if err != nil {
 		return err
 	}

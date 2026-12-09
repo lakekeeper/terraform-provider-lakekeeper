@@ -3,14 +3,14 @@
   "diagram_type": "class",
   "meta": {
     "title": "Domain model: what the provider manages",
-    "output": ".archify/class-domain-model-20261124-160602/domain-model.html",
+    "output": ".archify/class-domain-model-20261209-120501/domain-model.html",
     "quality_profile": "showcase",
     "locale": "en",
     "repository": {
       "url": "git@github.com:lakekeeper/terraform-provider-lakekeeper.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "2b9a53fd9886cbeb15c9616c1a573649005c3bfb"
+      "revision": "884dd6255f6ee4178a166c3ef0a852938ab85b9e"
     }
   },
   "layout": {
@@ -183,8 +183,8 @@
       "sources": [
         {
           "path": "internal/provider/warehouse/warehouse.go",
-          "line": 24,
-          "end_line": 35,
+          "line": 25,
+          "end_line": 36,
           "label": "warehouse model"
         }
       ]

@@ -205,7 +205,7 @@ func TestAccLakekeeperNamespace_warehouseDisappears(t *testing.T) {
 					if err := testAccDropNamespace(ctx, projectID, rName, rName); err != nil {
 						return err
 					}
-					return testutil.TestLakekeeperClient.DeleteWarehouse(ctx, projectID, warehouseID, false)
+					return testutil.TestLakekeeperClient.DeleteWarehouse(ctx, warehouseID, false)
 				}),
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks:   testAccExpectAfterRefresh(plancheck.ResourceActionCreate, "lakekeeper_warehouse.this", "lakekeeper_namespace.this"),

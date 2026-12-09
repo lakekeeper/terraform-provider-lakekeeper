@@ -207,7 +207,7 @@ func TestAccLakekeeperNamespaceRoleAssignment_revokedOutOfBand(t *testing.T) {
 				`, project.ID, warehouse.Name, acctest.RandString(8), project.ID, role.ID),
 				Check: func(s *terraform.State) error {
 					namespaceID := s.RootModule().Resources[address].Primary.Attributes["namespace_id"]
-					return testutil.TestLakekeeperClient.UpdateNamespaceAssignments(context.Background(), project.ID, namespaceID, nil, []api.Assignment{
+					return testutil.TestLakekeeperClient.UpdateNamespaceAssignments(context.Background(), namespaceID, nil, []api.Assignment{
 						{Assignee: api.RoleAssignee(role.ID), Assignment: "select"},
 					})
 				},

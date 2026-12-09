@@ -23,7 +23,7 @@ func newNamespaceScopeAdapter(client *api.Client) scopeAdapter {
 }
 
 func (a namespaceScopeAdapter) ListGrants(ctx context.Context, scope assignmentScope) ([]assignmentGrant, error) {
-	assignments, err := a.client.GetNamespaceAssignments(ctx, scope[projectIDAttributeName], scope[namespaceIDAttributeName])
+	assignments, err := a.client.GetNamespaceAssignments(ctx, scope[namespaceIDAttributeName])
 	if err != nil {
 		return nil, err
 	}
@@ -33,5 +33,5 @@ func (a namespaceScopeAdapter) ListGrants(ctx context.Context, scope assignmentS
 // ApplyGrants sends revokes and grants in one POST, which Lakekeeper applies
 // atomically. An empty side is omitted from the request body.
 func (a namespaceScopeAdapter) ApplyGrants(ctx context.Context, scope assignmentScope, revokes, grants []assignmentGrant) error {
-	return a.client.UpdateNamespaceAssignments(ctx, scope[projectIDAttributeName], scope[namespaceIDAttributeName], grantsToAPI(grants), grantsToAPI(revokes))
+	return a.client.UpdateNamespaceAssignments(ctx, scope[namespaceIDAttributeName], grantsToAPI(grants), grantsToAPI(revokes))
 }

@@ -118,7 +118,7 @@ func (r *lakekeeperWarehouseResource) Create(ctx context.Context, req resource.C
 
 	// set protection
 	if state.Protected.ValueBool() {
-		err := r.client.SetWarehouseProtection(ctx, state.ProjectID.ValueString(), warehouseID, state.Protected.ValueBool())
+		err := r.client.SetWarehouseProtection(ctx, warehouseID, state.Protected.ValueBool())
 		if err != nil {
 			resp.Diagnostics.AddError("Lakekeeper API error occurred.",
 				fmt.Sprintf("Unable to set protection to %t for warehouse %s, %v", state.Protected.ValueBool(), warehouseID, err),
@@ -128,7 +128,7 @@ func (r *lakekeeperWarehouseResource) Create(ctx context.Context, req resource.C
 
 	// set inactive
 	if !state.Active.ValueBool() {
-		err := r.client.DeactivateWarehouse(ctx, state.ProjectID.ValueString(), warehouseID)
+		err := r.client.DeactivateWarehouse(ctx, warehouseID)
 		if err != nil {
 			resp.Diagnostics.AddError("Lakekeeper API error occurred.",
 				fmt.Sprintf("Unable to deactivate warehouse %s, %v", warehouseID, err),
@@ -136,7 +136,7 @@ func (r *lakekeeperWarehouseResource) Create(ctx context.Context, req resource.C
 		}
 	}
 
-	wh, err := r.client.GetWarehouse(ctx, state.ProjectID.ValueString(), warehouseID)
+	wh, err := r.client.GetWarehouse(ctx, warehouseID)
 	if err != nil {
 		resp.Diagnostics.AddError("Lakekeeper API error occurred",
 			fmt.Sprintf("Unable to read warehouse, %v", err))
@@ -189,7 +189,7 @@ func (r *lakekeeperWarehouseResource) Read(ctx context.Context, req resource.Rea
 		resp.Diagnostics.AddError("Invalid resource ID", err.Error())
 		return
 	}
-	wh, err := r.client.GetWarehouse(ctx, projectID, warehouseID)
+	wh, err := r.client.GetWarehouse(ctx, warehouseID)
 	if err != nil {
 		if api.IsNotFound(err) {
 			resp.State.RemoveResource(ctx)
@@ -252,12 +252,12 @@ func (r *lakekeeperWarehouseResource) Update(ctx context.Context, req resource.U
 	}
 
 	if plan.Active.ValueBool() {
-		if err := r.client.ActivateWarehouse(ctx, projectID, warehouseID); err != nil {
+		if err := r.client.ActivateWarehouse(ctx, warehouseID); err != nil {
 			resp.Diagnostics.AddError("Lakekeeper API error occurred", fmt.Sprintf("Unable to activate warehouse %s in project %s, %v", warehouseID, projectID, err))
 			return
 		}
 	} else {
-		if err := r.client.DeactivateWarehouse(ctx, projectID, warehouseID); err != nil {
+		if err := r.client.DeactivateWarehouse(ctx, warehouseID); err != nil {
 			resp.Diagnostics.AddError("Lakekeeper API error occurred", fmt.Sprintf("Unable to deactivate warehouse %s in project %s, %v", warehouseID, projectID, err))
 			return
 		}
@@ -265,7 +265,7 @@ func (r *lakekeeperWarehouseResource) Update(ctx context.Context, req resource.U
 
 	// Rename the warehouse if the name field is different
 	if plan.Name.ValueString() != state.Name.ValueString() {
-		if err := r.client.RenameWarehouse(ctx, projectID, warehouseID, plan.Name.ValueString()); err != nil {
+		if err := r.client.RenameWarehouse(ctx, warehouseID, plan.Name.ValueString()); err != nil {
 			resp.Diagnostics.AddError("Lakekeeper API error occurred", fmt.Sprintf("Unable to rename warehouse %s in project %s, %v", warehouseID, projectID, err))
 			return
 		}
@@ -273,7 +273,7 @@ func (r *lakekeeperWarehouseResource) Update(ctx context.Context, req resource.U
 
 	// Set warehouse protection if the protected field is different
 	if plan.Protected.ValueBool() != state.Protected.ValueBool() {
-		if err := r.client.SetWarehouseProtection(ctx, projectID, warehouseID, plan.Protected.ValueBool()); err != nil {
+		if err := r.client.SetWarehouseProtection(ctx, warehouseID, plan.Protected.ValueBool()); err != nil {
 			resp.Diagnostics.AddError("Lakekeeper API error occurred", fmt.Sprintf("Unable to set protection for warehouse %s in project %s, %v", warehouseID, projectID, err))
 			return
 		}
@@ -294,14 +294,14 @@ func (r *lakekeeperWarehouseResource) Update(ctx context.Context, req resource.U
 	// Update the delete profile. opts.DeleteProfile is always resolved (absent
 	// means hard); a missing plan or state profile is treated as a change.
 	if plan.DeleteProfile == nil || !plan.DeleteProfile.Equal(state.DeleteProfile) {
-		if err := r.client.UpdateWarehouseDeleteProfile(ctx, projectID, warehouseID, *opts.DeleteProfile); err != nil {
+		if err := r.client.UpdateWarehouseDeleteProfile(ctx, warehouseID, *opts.DeleteProfile); err != nil {
 			resp.Diagnostics.AddError("Lakekeeper API error occurred", fmt.Sprintf("Unable to update delete profile for warehouse %s in project %s, %v", warehouseID, projectID, err))
 			return
 		}
 	}
 
 	// Update the storage profile and its storage credential
-	if err := r.client.UpdateWarehouseStorage(ctx, projectID, warehouseID, opts.StorageProfile, opts.StorageCredential); err != nil {
+	if err := r.client.UpdateWarehouseStorage(ctx, warehouseID, opts.StorageProfile, opts.StorageCredential); err != nil {
 		resp.Diagnostics.AddError("Lakekeeper API error occurred", fmt.Sprintf("Unable to update storage profile for warehouse %s in project %s, %v", warehouseID, projectID, err))
 		return
 	}
@@ -319,7 +319,7 @@ func (r *lakekeeperWarehouseResource) Update(ctx context.Context, req resource.U
 	}
 
 	// Refresh the state with the updated warehouse settings
-	wh, err := r.client.GetWarehouse(ctx, projectID, warehouseID)
+	wh, err := r.client.GetWarehouse(ctx, warehouseID)
 	if err != nil {
 		resp.Diagnostics.AddError("Lakekeeper API error occurred", fmt.Sprintf("Unable to read warehouse %s in project %s, %v", warehouseID, projectID, err))
 		return
@@ -355,7 +355,7 @@ func (r *lakekeeperWarehouseResource) Delete(ctx context.Context, req resource.D
 	// force is not sent: the API's force flag deletes the warehouse even when it
 	// is protected, which would defeat the `protected` attribute. A protected
 	// warehouse has to be unprotected (protected = false) before it is destroyed.
-	if err := r.client.DeleteWarehouse(ctx, projectID, warehouseID, false); err != nil && !api.IsNotFound(err) {
+	if err := r.client.DeleteWarehouse(ctx, warehouseID, false); err != nil && !api.IsNotFound(err) {
 		resp.Diagnostics.AddError("Lakekeeper API error occurred", fmt.Sprintf("Unable to delete warehouse %s in project %s, %v", warehouseID, projectID, err))
 		return
 	}

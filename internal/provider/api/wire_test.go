@@ -198,7 +198,7 @@ func TestWire(t *testing.T) {
 			return c.CreateWarehouse(ctx, "p1", CreateWarehouseRequest{Name: "wh", StorageProfile: tc.sp, StorageCredential: tc.sc})
 		})
 		step("UpdateWarehouseStorage "+tc.name, func() (any, error) {
-			return none(c.UpdateWarehouseStorage(ctx, "p1", "w1", tc.sp, tc.sc))
+			return none(c.UpdateWarehouseStorage(ctx, "w1", tc.sp, tc.sc))
 		})
 	}
 	step("CreateWarehouse hard delete profile", func() (any, error) {
@@ -207,15 +207,15 @@ func TestWire(t *testing.T) {
 	step("CreateWarehouse soft delete profile", func() (any, error) {
 		return c.CreateWarehouse(ctx, "p1", CreateWarehouseRequest{Name: "wh", StorageProfile: &GCSStorageProfile{Bucket: "b"}, StorageCredential: &GCSSystemIdentityCredential{}, DeleteProfile: &DeleteProfile{Type: DeleteProfileTypeSoft, ExpirationSeconds: 600}})
 	})
-	step("GetWarehouse", func() (any, error) { return c.GetWarehouse(ctx, "p1", "w1") })
+	step("GetWarehouse", func() (any, error) { return c.GetWarehouse(ctx, "w1") })
 	step("ListWarehouses", func() (any, error) { return c.ListWarehouses(ctx, "p1") })
 	step("LookupWarehouseID", func() (any, error) { return c.LookupWarehouseID(ctx, "p1", "wh") })
-	step("DeleteWarehouse", func() (any, error) { return none(c.DeleteWarehouse(ctx, "p1", "w1", false)) })
-	step("DeleteWarehouse force", func() (any, error) { return none(c.DeleteWarehouse(ctx, "p1", "w1", true)) })
-	step("ActivateWarehouse", func() (any, error) { return none(c.ActivateWarehouse(ctx, "p1", "w1")) })
-	step("DeactivateWarehouse", func() (any, error) { return none(c.DeactivateWarehouse(ctx, "p1", "w1")) })
-	step("RenameWarehouse", func() (any, error) { return none(c.RenameWarehouse(ctx, "p1", "w1", "new")) })
-	step("SetWarehouseProtection", func() (any, error) { return none(c.SetWarehouseProtection(ctx, "p1", "w1", true)) })
+	step("DeleteWarehouse", func() (any, error) { return none(c.DeleteWarehouse(ctx, "w1", false)) })
+	step("DeleteWarehouse force", func() (any, error) { return none(c.DeleteWarehouse(ctx, "w1", true)) })
+	step("ActivateWarehouse", func() (any, error) { return none(c.ActivateWarehouse(ctx, "w1")) })
+	step("DeactivateWarehouse", func() (any, error) { return none(c.DeactivateWarehouse(ctx, "w1")) })
+	step("RenameWarehouse", func() (any, error) { return none(c.RenameWarehouse(ctx, "w1", "new")) })
+	step("SetWarehouseProtection", func() (any, error) { return none(c.SetWarehouseProtection(ctx, "w1", true)) })
 	step("GetTableProtection", func() (any, error) { return c.GetTableProtection(ctx, "w1", "t1") })
 	step("SetTableProtection", func() (any, error) { return c.SetTableProtection(ctx, "w1", "t1", false) })
 	step("GetViewProtection", func() (any, error) { return c.GetViewProtection(ctx, "w1", "v1") })
@@ -245,10 +245,10 @@ func TestWire(t *testing.T) {
 		return none(c.DeleteGenericTable(ctx, "p1", "w1", []string{"sales", "bronze"}, "gt", true, true))
 	})
 	step("UpdateWarehouseDeleteProfile soft", func() (any, error) {
-		return none(c.UpdateWarehouseDeleteProfile(ctx, "p1", "w1", DeleteProfile{Type: DeleteProfileTypeSoft, ExpirationSeconds: 600}))
+		return none(c.UpdateWarehouseDeleteProfile(ctx, "w1", DeleteProfile{Type: DeleteProfileTypeSoft, ExpirationSeconds: 600}))
 	})
 	step("UpdateWarehouseDeleteProfile hard", func() (any, error) {
-		return none(c.UpdateWarehouseDeleteProfile(ctx, "p1", "w1", DeleteProfile{Type: DeleteProfileTypeHard}))
+		return none(c.UpdateWarehouseDeleteProfile(ctx, "w1", DeleteProfile{Type: DeleteProfileTypeHard}))
 	})
 
 	step("GetServerAssignments", func() (any, error) { return c.GetServerAssignments(ctx) })
@@ -269,15 +269,16 @@ func TestWire(t *testing.T) {
 	step("UpdateRoleAssignments", func() (any, error) {
 		return none(c.UpdateRoleAssignments(ctx, "r1", []Assignment{{Assignee: RoleAssignee("r2"), Assignment: RoleAssignmentAssignee}}, []Assignment{{Assignee: UserAssignee("u1"), Assignment: RoleAssignmentOwnership}}))
 	})
-	step("GetNamespaceAssignments", func() (any, error) { return c.GetNamespaceAssignments(ctx, "p1", "n1") })
+	step("GetNamespaceAssignments", func() (any, error) { return c.GetNamespaceAssignments(ctx, "n1") })
 	step("UpdateNamespaceAssignments", func() (any, error) {
-		return none(c.UpdateNamespaceAssignments(ctx, "p1", "n1", writes, deletes))
+		return none(c.UpdateNamespaceAssignments(ctx, "n1", writes, deletes))
 	})
+	step("UpdateNamespaceAssignments deletes only", func() (any, error) { return none(c.UpdateNamespaceAssignments(ctx, "n1", nil, deletes)) })
 
 	step("ListNamespaces", func() (any, error) { return c.ListNamespaces(ctx, "w1", nil) })
 	step("ListNamespaces with parent", func() (any, error) { return c.ListNamespaces(ctx, "w1", []string{"sales"}) })
-	step("GetNamespaceManagedAccess", func() (any, error) { return c.GetNamespaceManagedAccess(ctx, "p1", "n1") })
-	step("SetNamespaceManagedAccess", func() (any, error) { return none(c.SetNamespaceManagedAccess(ctx, "p1", "n1", false)) })
+	step("GetNamespaceManagedAccess", func() (any, error) { return c.GetNamespaceManagedAccess(ctx, "n1") })
+	step("SetNamespaceManagedAccess", func() (any, error) { return none(c.SetNamespaceManagedAccess(ctx, "n1", false)) })
 	step("LoadNamespace", func() (any, error) { return c.LoadNamespace(ctx, "p1", "w1", []string{"sales", "bronze"}) })
 	step("NamespaceExists", func() (any, error) { return c.NamespaceExists(ctx, "p1", "wh", "n1", []string{"sales", "bronze"}) })
 

@@ -83,7 +83,7 @@ func readExistingNamespace(ctx context.Context, client *api.Client, project, war
 	if _, err := api.EncodeNamespacePath(parts); err != nil {
 		return "", false, err
 	}
-	w, err := client.GetWarehouse(ctx, project, warehouse)
+	w, err := client.GetWarehouse(ctx, warehouse)
 	if err != nil {
 		return "", false, err
 	}
@@ -103,12 +103,9 @@ func readExistingNamespace(ctx context.Context, client *api.Client, project, war
 	if _, err := uuid.Parse(id); err != nil {
 		return "", false, fmt.Errorf("catalog returned an invalid namespace_id")
 	}
-	managed, err := client.GetNamespaceManagedAccess(ctx, project, id)
+	managed, err := client.GetNamespaceManagedAccess(ctx, id)
 	if err != nil {
 		return "", false, err
 	}
-	if managed == nil {
-		return "", false, fmt.Errorf("response has no managed-access field")
-	}
-	return id, *managed, nil
+	return id, managed, nil
 }

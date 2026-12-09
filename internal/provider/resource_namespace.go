@@ -186,16 +186,12 @@ func (r *lakekeeperNamespaceResource) Read(ctx context.Context, req resource.Rea
 		return
 	}
 	if !state.ManagedAccess.IsNull() {
-		managed, err := r.client.GetNamespaceManagedAccess(ctx, state.ProjectID.ValueString(), state.NamespaceID.ValueString())
+		managed, err := r.client.GetNamespaceManagedAccess(ctx, state.NamespaceID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError("Cannot read managed access", err.Error())
 			return
 		}
-		if managed == nil {
-			resp.Diagnostics.AddError("Cannot read managed access", "Response has no managed-access field")
-			return
-		}
-		state.ManagedAccess = types.BoolValue(*managed)
+		state.ManagedAccess = types.BoolValue(managed)
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
@@ -311,5 +307,5 @@ func (r *lakekeeperNamespaceResource) setManagedAccess(ctx context.Context, stat
 	if state.ManagedAccess.IsNull() {
 		return nil
 	}
-	return r.client.SetNamespaceManagedAccess(ctx, state.ProjectID.ValueString(), state.NamespaceID.ValueString(), state.ManagedAccess.ValueBool())
+	return r.client.SetNamespaceManagedAccess(ctx, state.NamespaceID.ValueString(), state.ManagedAccess.ValueBool())
 }

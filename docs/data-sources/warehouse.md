@@ -27,7 +27,7 @@ data "lakekeeper_warehouse" "foo" {
 
 ### Required
 
-- `project_id` (String) The project ID to which the warehouse belongs. If not provided, the default project will be used.
+- `project_id` (String) The project ID to which the warehouse belongs.
 - `warehouse_id` (String) The ID the warehouse.
 
 ### Read-Only

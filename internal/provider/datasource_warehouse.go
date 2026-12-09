@@ -63,9 +63,8 @@ func (d *LakekeeperWarehouseDataSource) Read(ctx context.Context, req datasource
 	}
 
 	warehouseID := state.WarehouseID.ValueString()
-	projectID := state.ProjectID.ValueString()
 
-	wh, err := d.client.GetWarehouse(ctx, projectID, warehouseID)
+	wh, err := d.client.GetWarehouse(ctx, warehouseID)
 	if err != nil {
 		resp.Diagnostics.AddError("Lakekeeper API error occurred", fmt.Sprintf("Unable to read warehouse %s, %v", state.Name.ValueString(), err))
 		return

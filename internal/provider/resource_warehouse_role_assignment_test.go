@@ -165,7 +165,7 @@ func testAccCheckLakekeeperWarehouseRoleAssignmentDestroy(s *terraform.State) er
 		if err != nil {
 			// The warehouse is gone, and its grants with it. Under OpenFGA the
 			// assignments of a deleted warehouse answer 403, so ask the warehouse.
-			if _, werr := testutil.TestLakekeeperClient.GetWarehouse(context.Background(), "", warehouseID); api.IsNotFound(werr) {
+			if _, werr := testutil.TestLakekeeperClient.GetWarehouse(context.Background(), warehouseID); api.IsNotFound(werr) {
 				continue
 			}
 		}
@@ -203,11 +203,11 @@ func TestAccLakekeeperWarehouseRoleAssignment_scopeDisappears(t *testing.T) {
 					}
 				`, role.ID),
 				Check: testAccDeleteOutOfBand("lakekeeper_warehouse.this", func(ctx context.Context, id string) error {
-					projectID, warehouseID, err := splitInternalID(types.StringValue(id))
+					_, warehouseID, err := splitInternalID(types.StringValue(id))
 					if err != nil {
 						return err
 					}
-					return testutil.TestLakekeeperClient.DeleteWarehouse(ctx, projectID, warehouseID, false)
+					return testutil.TestLakekeeperClient.DeleteWarehouse(ctx, warehouseID, false)
 				}),
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks:   testAccExpectAfterRefresh(plancheck.ResourceActionCreate, "lakekeeper_warehouse.this", "lakekeeper_warehouse_role_assignment.test"),
