@@ -11,9 +11,7 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: write
+    permissions: {}
     steps:
       # An App token, not GITHUB_TOKEN: release-please's PRs and tags must start
       # other workflows (test.yml, release.yml).
