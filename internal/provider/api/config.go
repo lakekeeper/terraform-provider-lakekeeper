@@ -93,7 +93,7 @@ func (c *Config) NewLakekeeperClient(ctx context.Context) (*Client, error) {
 	httpClient := &http.Client{Timeout: 2 * time.Second}
 	oauthCtx = context.WithValue(oauthCtx, oauth2.HTTPClient, httpClient)
 
-	client, err := lakekeeper.NewWithAuthSource(ctx, c.BaseURL, &core.OAuthClientCredentialsAuthSource{
+	client, err := lakekeeper.NewWithAuthSource(ctx, c.BaseURL, &core.TokenSourceAuthSource{
 		TokenSource: oauthConfig.TokenSource(oauthCtx),
 	}, opts...)
 	if err != nil {
