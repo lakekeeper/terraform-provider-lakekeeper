@@ -1,120 +1,74 @@
+//go:build acceptance
+
 package provider
 
 import (
 	"context"
-	"encoding/json"
-	"github.com/lakekeeper/terraform-provider-lakekeeper/internal/provider/api"
-	"net/http"
-	"net/http/httptest"
-	"strings"
+	"fmt"
+	"math/rand"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
-	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/apache/iceberg-go/catalog"
+	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/lakekeeper/terraform-provider-lakekeeper/internal/provider/testutil"
 )
 
-func TestExistingNamespaceRead(t *testing.T) {
-	const project = "11111111-1111-4111-8111-111111111111"
-	const warehouse = "22222222-2222-4222-8222-222222222222"
-	const namespace = "33333333-3333-4333-8333-333333333333"
-	const name = "operational.lims.inventory.gold"
-	for _, scenario := range []string{"nested", "invalid path", "wrong project", "wrong warehouse", "inactive", "missing namespace", "wrong path", "missing UUID", "missing managed access", "forbidden"} {
-		t.Run(scenario, func(t *testing.T) {
-			catalogReads := 0
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.Method != http.MethodGet {
-					t.Errorf("unexpected method: %s %s", r.Method, r.URL.Path)
-				}
-				// Management API calls address the warehouse and namespace by ID;
-				// the catalog request names the project.
-				if strings.HasPrefix(r.URL.Path, "/catalog/") && r.Header.Get("x-project-id") != project {
-					t.Errorf("missing project header: %s", r.URL.Path)
-				}
-				w.Header().Set("Content-Type", "application/json")
-				switch r.URL.Path {
-				case "/management/v1/warehouse/" + warehouse:
-					p, id, status := project, warehouse, "active"
-					if scenario == "wrong project" {
-						p = namespace
-					}
-					if scenario == "wrong warehouse" {
-						id = namespace
-					}
-					if scenario == "inactive" {
-						status = "inactive"
-					}
-					_ = json.NewEncoder(w).Encode(map[string]any{
-						"id": id, "warehouse-id": id, "project-id": p, "name": "renamed-warehouse", "status": status, "protected": false,
-						"allowed-format-versions": []int{1, 2}, "delete-profile": map[string]any{"type": "hard"},
-						"storage-profile": map[string]any{"type": "gcs", "bucket": "b"},
-					})
-				case "/catalog/v1/" + warehouse + "/namespaces/operational\x1flims\x1finventory\x1fgold":
-					catalogReads++
-					if scenario == "missing namespace" || scenario == "forbidden" {
-						code := http.StatusNotFound
-						if scenario == "forbidden" {
-							code = http.StatusForbidden
-						}
-						w.WriteHeader(code)
-						_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"code": code, "message": scenario, "type": "Test"}})
-						return
-					}
-					parts, id := strings.Split(name, "."), namespace
-					if scenario == "wrong path" {
-						parts[3] = "bronze"
-					}
-					if scenario == "missing UUID" {
-						id = ""
-					}
-					_ = json.NewEncoder(w).Encode(map[string]any{"namespace": parts, "properties": map[string]string{"namespace_id": id}})
-				case "/management/v1/permissions/namespace/" + namespace:
-					body := map[string]bool{"managed-access-inherited": false}
-					if scenario != "missing managed access" {
-						body["managed-access"] = true
-					}
-					_ = json.NewEncoder(w).Encode(body)
-				default:
-					t.Errorf("unexpected request: %s", r.URL.Path)
-					w.WriteHeader(http.StatusNotFound)
-				}
-			}))
-			defer server.Close()
-			ctx := context.Background()
-			client, err := api.NewStaticTokenClient(ctx, server.URL, "test")
-			if err != nil {
-				t.Fatal(err)
-			}
-			d := &lakekeeperNamespaceDataSource{client: client}
-			var schema datasource.SchemaResponse
-			d.Schema(ctx, datasource.SchemaRequest{}, &schema)
-			state := tfsdk.State{Schema: schema.Schema}
-			testName := name
-			if scenario == "invalid path" {
-				testName = "operational..gold"
-			}
-			model := lakekeeperNamespaceDataSourceModel{
-				ProjectID: types.StringValue(project), WarehouseID: types.StringValue(warehouse), Name: types.StringValue(testName),
-			}
-			if diags := state.Set(ctx, &model); diags.HasError() {
-				t.Fatal(diags)
-			}
-			resp := datasource.ReadResponse{State: state}
-			d.Read(ctx, datasource.ReadRequest{Config: tfsdk.Config{Schema: schema.Schema, Raw: state.Raw}}, &resp)
-			if resp.Diagnostics.HasError() != (scenario != "nested") {
-				t.Fatal(resp.Diagnostics)
-			}
-			if scenario == "nested" {
-				if diags := resp.State.Get(ctx, &model); diags.HasError() {
-					t.Fatal(diags)
-				}
-				if model.NamespaceID.ValueString() != namespace || !model.ManagedAccess.ValueBool() {
-					t.Fatalf("unexpected state: %+v", model)
-				}
-			}
-			if (scenario == "invalid path" || scenario == "wrong project" || scenario == "wrong warehouse" || scenario == "inactive") && catalogReads != 0 {
-				t.Fatal("read namespace after validation failed")
-			}
-		})
+func TestAccDataLakekeeperNamespace_basic(t *testing.T) {
+	project := testutil.CreateProject(t)
+	warehouse := testutil.CreateWarehouse(t, project.ID, fmt.Sprintf("key-prefix-%d", rand.Int()))
+	rName := acctest.RandString(8)
+	testutil.CreateNamespace(t, project.ID, warehouse, rName)
+
+	ctx := context.Background()
+	cat, err := testutil.TestLakekeeperClient.Catalog(ctx, project.ID, warehouse.Name)
+	if err != nil {
+		t.Fatalf("could not create the Iceberg Catalog client: %v", err)
 	}
+	if _, err := cat.UpdateNamespaceProperties(ctx, catalog.ToIdentifier(rName), nil, map[string]string{
+		"owner":   "data",
+		"comment": "hello",
+	}); err != nil {
+		t.Fatalf("could not set namespace properties: %v", err)
+	}
+	props, err := cat.LoadNamespaceProperties(ctx, catalog.ToIdentifier(rName))
+	if err != nil {
+		t.Fatalf("could not load namespace properties: %v", err)
+	}
+	nsID := props["namespace_id"]
+	if _, err := testutil.TestLakekeeperClient.SetNamespaceProtection(ctx, warehouse.ID, nsID, true); err != nil {
+		t.Fatalf("could not protect namespace: %v", err)
+	}
+	// Registered after CreateNamespace, so it runs before that helper drops the namespace.
+	t.Cleanup(func() {
+		if _, err := testutil.TestLakekeeperClient.SetNamespaceProtection(context.Background(), warehouse.ID, nsID, false); err != nil {
+			t.Errorf("could not unprotect test namespace: %v", err)
+		}
+	})
+
+	resource.ParallelTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+				data "lakekeeper_namespace" "this" {
+					project_id   = "%s"
+					warehouse_id = "%s"
+					name         = "%s"
+				}
+				`, project.ID, warehouse.ID, rName),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("data.lakekeeper_namespace.this", "id", fmt.Sprintf("%s/%s/%s", project.ID, warehouse.ID, nsID)),
+					resource.TestCheckResourceAttr("data.lakekeeper_namespace.this", "namespace_id", nsID),
+					resource.TestCheckResourceAttr("data.lakekeeper_namespace.this", "protected", "true"),
+					resource.TestCheckResourceAttr("data.lakekeeper_namespace.this", "comment", "hello"),
+					resource.TestCheckResourceAttr("data.lakekeeper_namespace.this", "properties.%", "1"),
+					resource.TestCheckResourceAttr("data.lakekeeper_namespace.this", "properties.owner", "data"),
+					resource.TestCheckNoResourceAttr("data.lakekeeper_namespace.this", "properties.namespace_id"),
+					resource.TestCheckNoResourceAttr("data.lakekeeper_namespace.this", "properties.comment"),
+					resource.TestCheckNoResourceAttr("data.lakekeeper_namespace.this", "properties.location"),
+				),
+			},
+		},
+	})
 }

@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/google/uuid"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -49,6 +51,9 @@ type lakekeeperNamespaceResourceModel struct {
 	ID            types.String `tfsdk:"id"`
 	NamespaceID   types.String `tfsdk:"namespace_id"`
 	ManagedAccess types.Bool   `tfsdk:"managed_access"`
+	Properties    types.Map    `tfsdk:"properties"`
+	Comment       types.String `tfsdk:"comment"`
+	Protected     types.Bool   `tfsdk:"protected"`
 	ProjectID     types.String `tfsdk:"project_id"`
 	WarehouseName types.String `tfsdk:"warehouse_name"`
 	Name          types.String `tfsdk:"name"`
@@ -70,6 +75,32 @@ func (r *lakekeeperNamespaceResource) Schema(ctx context.Context, req resource.S
 			},
 			"namespace_id":   schema.StringAttribute{Computed: true, MarkdownDescription: "Namespace UUID used by the permissions API."},
 			"managed_access": schema.BoolAttribute{Optional: true, MarkdownDescription: "Centralize grants on descendants. Requires OpenFGA when set. Leaving this unset avoids the managed-access endpoint. Removing the setting preserves its remote value."},
+			"properties": schema.MapAttribute{
+				ElementType:         types.StringType,
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Arbitrary string properties stored on the namespace. The keys `namespace_id`, `comment` and `location` are reserved and cannot be set here: Lakekeeper manages `namespace_id` and `location`, and `comment` is set with the `comment` attribute. Omitting this attribute keeps the server's values; remove a key or set an empty map to remove properties on the server.",
+				PlanModifiers: []planmodifier.Map{
+					mapplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"comment": schema.StringAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "A comment for the namespace, stored in the `comment` property. Omitting it keeps the server's value; set it to an empty string to clear it.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"protected": schema.BoolAttribute{
+				Optional:            true,
+				Computed:            true,
+				Default:             booldefault.StaticBool(false),
+				MarkdownDescription: "Whether the namespace is protected from deletion. While it is `true`, destroying the namespace fails: set it to `false` and apply first. Default is `false`.",
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.UseStateForUnknown(),
+				},
+			},
 			"project_id": schema.StringAttribute{
 				MarkdownDescription: "The internal ID of the project where the namespace is located. Changing it replaces the namespace.",
 				Required:            true,
@@ -117,6 +148,16 @@ func (r *lakekeeperNamespaceResource) Create(ctx context.Context, req resource.C
 		return
 	}
 
+	plannedProperties, err := userNamespaceProperties(ctx, state.Properties)
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("properties"), "Invalid namespace properties", err.Error())
+		return
+	}
+	props := plannedProperties
+	if comment := namespaceCommentFromModel(state.Comment); comment != "" {
+		props[namespacePropertyComment] = comment
+	}
+
 	project_id := state.ProjectID.ValueString()
 	warehouse_name := state.WarehouseName.ValueString()
 
@@ -133,7 +174,7 @@ func (r *lakekeeperNamespaceResource) Create(ctx context.Context, req resource.C
 	name := state.Name.ValueString()
 	namespace := catalog.ToIdentifier(name)
 
-	if err := cat.CreateNamespace(ctx, namespace, nil); err != nil {
+	if err := cat.CreateNamespace(ctx, namespace, props); err != nil {
 		resp.Diagnostics.AddError("REST Catalog API error occurred", fmt.Sprintf("Unable to create namespace %s, %v", name, err.Error()))
 		return
 	}
@@ -145,6 +186,22 @@ func (r *lakekeeperNamespaceResource) Create(ctx context.Context, req resource.C
 	if err := r.refreshNamespace(ctx, &state); err != nil {
 		resp.Diagnostics.AddError("Cannot read created namespace", err.Error())
 		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+	if state.Protected.ValueBool() {
+		warehouseID, err := r.resolveWarehouseID(ctx, &state)
+		if err != nil {
+			resp.Diagnostics.AddError("Cannot resolve warehouse", err.Error())
+			return
+		}
+		protected, err := r.client.SetNamespaceProtection(ctx, warehouseID, state.NamespaceID.ValueString(), true)
+		if err != nil {
+			resp.Diagnostics.AddError("Cannot set namespace protection", fmt.Sprintf("Unable to set protection for namespace %q, %v", state.Name.ValueString(), err))
+			return
+		}
+		state.Protected = types.BoolValue(protected)
+	} else {
+		state.Protected = types.BoolValue(false)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 	if err := r.setManagedAccess(ctx, &state); err != nil {
@@ -185,6 +242,10 @@ func (r *lakekeeperNamespaceResource) Read(ctx context.Context, req resource.Rea
 		resp.Diagnostics.AddError("Cannot read namespace", err.Error())
 		return
 	}
+	if err := r.refreshNamespaceProtection(ctx, &state); err != nil {
+		resp.Diagnostics.AddError("Cannot read namespace protection", err.Error())
+		return
+	}
 	if !state.ManagedAccess.IsNull() {
 		managed, err := r.client.GetNamespaceManagedAccess(ctx, state.NamespaceID.ValueString())
 		if err != nil {
@@ -210,6 +271,68 @@ func (r *lakekeeperNamespaceResource) Update(ctx context.Context, req resource.U
 
 	plan.ID = state.ID
 	plan.NamespaceID = state.NamespaceID
+
+	plannedPropertiesInput := plan.Properties
+	if plannedPropertiesInput.IsNull() || plannedPropertiesInput.IsUnknown() {
+		plannedPropertiesInput = state.Properties
+	}
+	plannedProperties, err := userNamespaceProperties(ctx, plannedPropertiesInput)
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("properties"), "Invalid namespace properties", err.Error())
+		return
+	}
+	currentProperties, err := userNamespaceProperties(ctx, state.Properties)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid namespace state", err.Error())
+		return
+	}
+	plannedComment := namespaceCommentFromModel(plan.Comment)
+	if plan.Comment.IsNull() || plan.Comment.IsUnknown() {
+		plannedComment = namespaceCommentFromModel(state.Comment)
+	}
+	currentComment := namespaceCommentFromModel(state.Comment)
+
+	updates, removals := namespacePropertyChanges(currentProperties, plannedProperties, currentComment, plannedComment)
+	if len(updates) > 0 || len(removals) > 0 {
+		cat, err := r.client.Catalog(ctx, state.ProjectID.ValueString(), state.WarehouseName.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddError("Could not create the Iceberg Catalog client", fmt.Sprintf("Unable to initialize the client, %v", err.Error()))
+			return
+		}
+		if _, err := cat.UpdateNamespaceProperties(ctx, catalog.ToIdentifier(state.Name.ValueString()), removals, updates); err != nil {
+			resp.Diagnostics.AddError("Cannot update namespace properties", fmt.Sprintf("Unable to update properties of namespace %s, %v", state.Name.ValueString(), err))
+			return
+		}
+	}
+
+	propsValue, err := namespacePropertiesValue(ctx, plannedProperties)
+	if err != nil {
+		resp.Diagnostics.AddError("Cannot update namespace properties", fmt.Sprintf("Unable to update properties of namespace %s, %v", state.Name.ValueString(), err))
+		return
+	}
+	plan.Properties = propsValue
+	plan.Comment = types.StringValue(plannedComment)
+
+	plannedProtected := false
+	if !plan.Protected.IsNull() && !plan.Protected.IsUnknown() {
+		plannedProtected = plan.Protected.ValueBool()
+	}
+	if plannedProtected != state.Protected.ValueBool() {
+		warehouseID, err := r.resolveWarehouseID(ctx, &state)
+		if err != nil {
+			resp.Diagnostics.AddError("Cannot resolve warehouse", err.Error())
+			return
+		}
+		protected, err := r.client.SetNamespaceProtection(ctx, warehouseID, state.NamespaceID.ValueString(), plannedProtected)
+		if err != nil {
+			resp.Diagnostics.AddError("Cannot set namespace protection", fmt.Sprintf("Unable to set protection for namespace %q, %v", state.Name.ValueString(), err))
+			return
+		}
+		plan.Protected = types.BoolValue(protected)
+	} else {
+		plan.Protected = types.BoolValue(plannedProtected)
+	}
+
 	if err := r.setManagedAccess(ctx, &plan); err != nil {
 		resp.Diagnostics.AddError("Cannot set managed access", err.Error())
 		return
@@ -243,7 +366,30 @@ func (r *lakekeeperNamespaceResource) Delete(ctx context.Context, req resource.D
 
 	name := state.Name.ValueString()
 
-	if err := cat.DropNamespace(ctx, catalog.ToIdentifier(name)); err != nil && !errors.Is(err, catalog.ErrNoSuchNamespace) {
+	warehouseID, err := r.resolveWarehouseID(ctx, &state)
+	if err != nil {
+		resp.Diagnostics.AddError("Cannot resolve warehouse", err.Error())
+		return
+	}
+	protected, err := r.client.GetNamespaceProtection(ctx, warehouseID, state.NamespaceID.ValueString())
+	if err != nil && !api.IsNotFound(err) {
+		resp.Diagnostics.AddError("Cannot read namespace protection", err.Error())
+		return
+	}
+	if err == nil && protected {
+		resp.Diagnostics.AddError("Namespace is protected", fmt.Sprintf("Namespace %q is protected. Set protected = false in its configuration and apply, then destroy it again.", name))
+		return
+	}
+
+	if err := cat.DropNamespace(ctx, catalog.ToIdentifier(name)); err != nil {
+		if errors.Is(err, catalog.ErrNoSuchNamespace) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+		if namespaceDropConflict(err) {
+			resp.Diagnostics.AddError("Cannot delete namespace", fmt.Sprintf("Lakekeeper refused to delete namespace %q. It may be protected or not empty. If it is protected, set protected = false and apply first; otherwise remove its tables, views and child namespaces. Server response: %v", name, err))
+			return
+		}
 		resp.Diagnostics.AddError("REST Catalog API error occurred", fmt.Sprintf("Unable to delete namespace %s, %v", name, err.Error()))
 		return
 	}
@@ -287,6 +433,38 @@ func (r *lakekeeperNamespaceResource) removeIfDeleted(ctx context.Context, state
 	resp.Diagnostics.AddError("Namespace exists but cannot be read", fmt.Sprintf("Loading namespace %s answered not found, but a permission check shows it exists. The provider's identity has probably lost access to it, for example through a missing authorization tuple. Terraform keeps it in state; restore the access and run Terraform again.", name))
 }
 
+func (r *lakekeeperNamespaceResource) resolveWarehouseID(ctx context.Context, state *lakekeeperNamespaceResourceModel) (string, error) {
+	return r.client.LookupWarehouseID(ctx, state.ProjectID.ValueString(), state.WarehouseName.ValueString())
+}
+
+func (r *lakekeeperNamespaceResource) refreshNamespaceProtection(ctx context.Context, state *lakekeeperNamespaceResourceModel) error {
+	warehouseID, err := r.resolveWarehouseID(ctx, state)
+	if err != nil {
+		return err
+	}
+	protected, err := r.client.GetNamespaceProtection(ctx, warehouseID, state.NamespaceID.ValueString())
+	if err != nil {
+		return err
+	}
+	state.Protected = types.BoolValue(protected)
+	return nil
+}
+
+// namespaceDropConflict reports whether a namespace drop failed because the
+// namespace is protected or not empty. iceberg-go maps HTTP 409 to
+// catalog.ErrNamespaceNotEmpty and keeps the server error text, which names the
+// protection or conflict.
+func namespaceDropConflict(err error) bool {
+	if errors.Is(err, catalog.ErrNamespaceNotEmpty) {
+		return true
+	}
+	if err == nil {
+		return false
+	}
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "conflict") || strings.Contains(message, "protected")
+}
+
 func (r *lakekeeperNamespaceResource) refreshNamespace(ctx context.Context, state *lakekeeperNamespaceResourceModel) error {
 	cat, err := r.client.Catalog(ctx, state.ProjectID.ValueString(), state.WarehouseName.ValueString())
 	if err != nil {
@@ -296,11 +474,17 @@ func (r *lakekeeperNamespaceResource) refreshNamespace(ctx context.Context, stat
 	if err != nil {
 		return err
 	}
-	id := props["namespace_id"]
-	if _, err := uuid.Parse(id); err != nil {
-		return fmt.Errorf("catalog returned an invalid namespace_id")
+	id, userProperties, comment, err := namespaceMetadataFromProperties(props)
+	if err != nil {
+		return err
+	}
+	propertiesValue, err := namespacePropertiesValue(ctx, userProperties)
+	if err != nil {
+		return err
 	}
 	state.NamespaceID = types.StringValue(id)
+	state.Properties = propertiesValue
+	state.Comment = types.StringValue(comment)
 	return nil
 }
 func (r *lakekeeperNamespaceResource) setManagedAccess(ctx context.Context, state *lakekeeperNamespaceResourceModel) error {
