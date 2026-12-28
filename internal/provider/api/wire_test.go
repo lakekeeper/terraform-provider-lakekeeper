@@ -30,27 +30,38 @@ const (
 // wireRoutes maps "METHOD path" to the canned response. Routes not listed
 // answer 204 No Content.
 var wireRoutes = map[string]string{
-	"GET /management/v1/info":                             `{"authz-backend":"openfga","bootstrapped":true,"default-project-id":"00000000-0000-0000-0000-000000000000","aws-system-identities-enabled":true,"azure-system-identities-enabled":false,"gcp-system-identities-enabled":true,"server-id":"s1","version":"0.15.0","lakekeeper-version":"0.15.0","queues":["tabular_expiration"],"license-status":{"valid":true,"license-type":"Apache-2.0"},"managed-role-providers":[]}`,
-	"POST /management/v1/project":                         `{"project-id":"p1"}`,
-	"GET /management/v1/project":                          `{"project-id":"p1","project-name":"proj"}`,
-	"GET /management/v1/project-list":                     `{"projects":[{"project-id":"p1","project-name":"proj"},{"project-id":"p2","project-name":"other"}]}`,
-	"POST /management/v1/role":                            roleJSON,
-	"GET /management/v1/role":                             `{"roles":[` + roleJSON + `],"next-page-token":"next"}`,
-	"POST /management/v1/search/role":                     `{"roles":[` + roleJSON + `]}`,
-	"GET /management/v1/role/r1":                          roleJSON,
-	"POST /management/v1/role/r1":                         roleJSON,
-	"PUT /management/v1/role/r1":                          roleJSON,
-	"POST /management/v1/user":                            userJSON,
-	"GET /management/v1/user":                             `{"users":[` + userJSON + `]}`,
-	"GET /management/v1/user/oidc~a%2Fb":                  userJSON,
-	"GET /management/v1/user/oidc~a%2Fb/roles":            `{"roles":[{"id":"r1","ident":"lakekeeper/r1","name":"role"}]}`,
-	"GET /management/v1/user/oidc~a%2Fb/roles/transitive": `{"roles":[{"id":"r1","ident":"lakekeeper/r1","name":"role"}]}`,
-	"GET /management/v1/whoami":                           strings.TrimSuffix(userJSON, "}") + `,"is-instance-admin":false}`,
-	"POST /management/v1/warehouse":                       warehouseJSON,
-	"GET /management/v1/warehouse":                        `{"warehouses":[` + warehouseJSON + `,` + strings.NewReplacer(`"w1"`, `"w2"`, `"wh"`, `"other"`, `"protected":true`, `"protected":false`).Replace(warehouseJSON) + `]}`,
-	"GET /management/v1/warehouse/w1":                     warehouseJSON,
-	"POST /management/v1/warehouse/w1/rename":             warehouseJSON,
-	"POST /management/v1/warehouse/w1/protection":         `{"protected":true}`,
+	"GET /management/v1/info":                                         `{"authz-backend":"openfga","bootstrapped":true,"default-project-id":"00000000-0000-0000-0000-000000000000","aws-system-identities-enabled":true,"azure-system-identities-enabled":false,"gcp-system-identities-enabled":true,"server-id":"s1","version":"0.15.0","lakekeeper-version":"0.15.0","queues":["tabular_expiration"],"license-status":{"valid":true,"license-type":"Apache-2.0"},"managed-role-providers":[]}`,
+	"POST /management/v1/project":                                     `{"project-id":"p1"}`,
+	"GET /management/v1/project":                                      `{"project-id":"p1","project-name":"proj"}`,
+	"GET /management/v1/project-list":                                 `{"projects":[{"project-id":"p1","project-name":"proj"},{"project-id":"p2","project-name":"other"}]}`,
+	"POST /management/v1/role":                                        roleJSON,
+	"GET /management/v1/role":                                         `{"roles":[` + roleJSON + `],"next-page-token":"next"}`,
+	"POST /management/v1/search/role":                                 `{"roles":[` + roleJSON + `]}`,
+	"GET /management/v1/role/r1":                                      roleJSON,
+	"POST /management/v1/role/r1":                                     roleJSON,
+	"PUT /management/v1/role/r1":                                      roleJSON,
+	"POST /management/v1/user":                                        userJSON,
+	"GET /management/v1/user":                                         `{"users":[` + userJSON + `]}`,
+	"GET /management/v1/user/oidc~a%2Fb":                              userJSON,
+	"GET /management/v1/user/oidc~a%2Fb/roles":                        `{"roles":[{"id":"r1","ident":"lakekeeper/r1","name":"role"}]}`,
+	"GET /management/v1/user/oidc~a%2Fb/roles/transitive":             `{"roles":[{"id":"r1","ident":"lakekeeper/r1","name":"role"}]}`,
+	"GET /management/v1/whoami":                                       strings.TrimSuffix(userJSON, "}") + `,"is-instance-admin":false}`,
+	"POST /management/v1/warehouse":                                   warehouseJSON,
+	"GET /management/v1/warehouse":                                    `{"warehouses":[` + warehouseJSON + `,` + strings.NewReplacer(`"w1"`, `"w2"`, `"wh"`, `"other"`, `"protected":true`, `"protected":false`).Replace(warehouseJSON) + `]}`,
+	"GET /management/v1/warehouse/w1":                                 warehouseJSON,
+	"POST /management/v1/warehouse/w1/rename":                         warehouseJSON,
+	"POST /management/v1/warehouse/w1/protection":                     `{"protected":true}`,
+	"GET /management/v1/warehouse/w1/task-queue/soft_deletion/config": `{"max-seconds-since-last-heartbeat":60,"queue-config":{"queue-name":"soft_deletion"}}`,
+	"GET /management/v1/warehouse/w1/task-queue/tabular_purge/config": `{"max-seconds-since-last-heartbeat":60,"queue-config":{"queue-name":"tabular_purge"}}`,
+	"GET /management/v1/project/task-queue/task_log_cleanup/config":   `{"max-seconds-since-last-heartbeat":60,"queue-config":{"cleanup-period":"P1D","retention-period":"P90D"}}`,
+
+	"POST /management/v1/warehouse/w1/task/list":       `{"tasks":[{"attempt":1,"created-at":"2026-01-02T03:04:05Z","entity":{"type":"table","table-id":"t1"},"entity-name":["ns","tbl"],"last-heartbeat-at":"2026-01-02T03:04:10Z","parent-task-id":"parent","picked-up-at":"2026-01-02T03:04:06Z","progress":0.5,"project-id":"p1","queue-name":"tabular_purge","resource-demand":2,"scheduled-for":"2026-01-02T03:04:05Z","status":"RUNNING","task-id":"task1","updated-at":"2026-01-02T03:04:06Z","warehouse-id":"w1"}],"next-page-token":null}`,
+	"GET /management/v1/warehouse/w1/task/by-id/task1": `{"attempt":1,"created-at":"2026-01-02T03:04:05Z","entity":{"type":"table","table-id":"t1"},"entity-name":["ns","tbl"],"last-heartbeat-at":"2026-01-02T03:04:10Z","parent-task-id":"parent","picked-up-at":"2026-01-02T03:04:06Z","progress":0.5,"project-id":"p1","queue-name":"tabular_purge","resource-demand":2,"scheduled-for":"2026-01-02T03:04:05Z","status":"RUNNING","task-id":"task1","updated-at":"2026-01-02T03:04:06Z","warehouse-id":"w1","attempts":[{"attempt":1,"created-at":"2026-01-02T03:04:05Z","duration":"PT1S","execution-details":{"step":"a"},"message":"ok","progress":0.5,"resource-demand":2,"scheduled-for":"2026-01-02T03:04:05Z","started-at":"2026-01-02T03:04:06Z","status":"SUCCESS"}],"execution-details":{"step":"a"},"message":"ok","task-data":{"table-id":"t1"}}`,
+	"POST /management/v1/project/task/list":            `{"tasks":[{"attempt":1,"created-at":"2026-01-02T03:04:05Z","progress":0.1,"project-id":"p1","queue-name":"task_log_cleanup","scheduled-for":"2026-01-02T03:04:05Z","status":"SUCCESS","task-id":"pt1"}],"next-page-token":null}`,
+	"GET /management/v1/project/task/by-id/task1":      `{"attempt":0,"created-at":"2026-01-02T03:04:05Z","progress":0,"project-id":"p1","queue-name":"task_log_cleanup","scheduled-for":"2026-01-02T03:04:05Z","status":"SCHEDULED","task-id":"task1","attempts":[],"task-data":{}}`,
+
+	"GET /management/v1/warehouse/w1/statistics":       `{"next-page-token":null,"stats":[{"number-of-tables":2,"number-of-views":1,"timestamp":"2026-01-02T04:00:00Z","updated-at":"2026-01-02T03:04:05Z"}],"warehouse-ident":"wh"}`,
+	"GET /management/v1/warehouse/w1/deleted-tabulars": `{"next-page-token":null,"tabulars":[{"created-at":"2026-01-02T03:04:05Z","deleted-at":"2026-01-02T03:05:05Z","expiration-date":"2026-01-02T04:05:05Z","id":"t1","name":"tbl","namespace":["ns"],"typ":"table","warehouse-id":"w1"}]}`,
 
 	"GET /management/v1/warehouse/w1/table/t1/protection":               `{"protected":true}`,
 	"POST /management/v1/warehouse/w1/table/t1/protection":              `{"protected":false}`,
@@ -293,6 +304,48 @@ func TestWire(t *testing.T) {
 	step("SetNamespaceManagedAccess", func() (any, error) { return none(c.SetNamespaceManagedAccess(ctx, "n1", false)) })
 	step("LoadNamespace", func() (any, error) { return c.LoadNamespace(ctx, "p1", "w1", []string{"sales", "bronze"}) })
 	step("NamespaceExists", func() (any, error) { return c.NamespaceExists(ctx, "p1", "wh", "n1", []string{"sales", "bronze"}) })
+	step("DeleteNamespace", func() (any, error) {
+		return none(c.DeleteNamespace(ctx, "p1", "w1", []string{"sales", "bronze"}, true, true, true))
+	})
+
+	step("GetSoftDeletionConfig", func() (any, error) { return c.GetSoftDeletionConfig(ctx, "w1") })
+	step("SetSoftDeletionConfig", func() (any, error) {
+		return none(c.SetSoftDeletionConfig(ctx, "w1", WarehouseQueueConfig{MaxSecondsSinceLastHeartbeat: new(int64(60))}))
+	})
+	step("SetSoftDeletionConfig minimal", func() (any, error) { return none(c.SetSoftDeletionConfig(ctx, "w1", WarehouseQueueConfig{})) })
+	step("GetTabularPurgeConfig", func() (any, error) { return c.GetTabularPurgeConfig(ctx, "w1") })
+	step("SetTabularPurgeConfig", func() (any, error) {
+		return none(c.SetTabularPurgeConfig(ctx, "w1", WarehouseQueueConfig{MaxSecondsSinceLastHeartbeat: new(int64(60))}))
+	})
+	step("SetTabularPurgeConfig minimal", func() (any, error) { return none(c.SetTabularPurgeConfig(ctx, "w1", WarehouseQueueConfig{})) })
+	step("GetTaskLogCleanupConfig", func() (any, error) { return c.GetTaskLogCleanupConfig(ctx, "p1") })
+	step("SetTaskLogCleanupConfig", func() (any, error) {
+		return none(c.SetTaskLogCleanupConfig(ctx, "p1", TaskLogCleanupConfig{MaxSecondsSinceLastHeartbeat: new(int64(60)), CleanupPeriod: new("P1D"), RetentionPeriod: new("P90D")}))
+	})
+	step("SetTaskLogCleanupConfig minimal", func() (any, error) {
+		return none(c.SetTaskLogCleanupConfig(ctx, "p1", TaskLogCleanupConfig{}))
+	})
+
+	step("ListWarehouseTasks", func() (any, error) {
+		return c.ListWarehouseTasks(ctx, "w1", TaskListFilter{
+			Status:       []string{TaskStatusRunning},
+			QueueNames:   []string{QueueTabularPurge},
+			ParentTaskID: new("parent"),
+			Entities:     []TaskEntity{{Type: TaskEntityTypeTable, ID: "t1"}},
+		})
+	})
+	step("GetWarehouseTaskDetails", func() (any, error) { return c.GetWarehouseTaskDetails(ctx, "w1", "task1", 3) })
+	step("ListProjectTasks", func() (any, error) {
+		return c.ListProjectTasks(ctx, "p1", TaskListFilter{
+			Status:     []string{TaskStatusSuccess},
+			QueueNames: []string{QueueTaskLogCleanup},
+		})
+	})
+	step("GetProjectTaskDetails", func() (any, error) { return c.GetProjectTaskDetails(ctx, "p1", "task1", 0) })
+
+	step("GetWarehouseStatistics", func() (any, error) { return c.GetWarehouseStatistics(ctx, "w1") })
+	step("ListDeletedTabulars", func() (any, error) { return c.ListDeletedTabulars(ctx, "w1", "n1") })
+	step("ListDeletedTabulars no namespace", func() (any, error) { return c.ListDeletedTabulars(ctx, "w1", "") })
 
 	golden := filepath.Join("testdata", "wire.golden")
 	if *updateGolden {
