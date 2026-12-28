@@ -3,14 +3,14 @@
   "diagram_type": "class",
   "meta": {
     "title": "Domain model: what the provider manages",
-    "output": ".archify/class-domain-model-20261209-120501/domain-model.html",
+    "output": ".archify/class-domain-model-20261224-094010/domain-model.html",
     "quality_profile": "showcase",
     "locale": "en",
     "repository": {
       "url": "git@github.com:lakekeeper/terraform-provider-lakekeeper.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "884dd6255f6ee4178a166c3ef0a852938ab85b9e"
+      "revision": "538f2d57d2099997f82e8aa44bf5e31008c877a5"
     }
   },
   "layout": {
@@ -37,14 +37,14 @@
       "sources": [
         {
           "path": "internal/provider/api/management.go",
-          "line": 238,
-          "end_line": 247,
+          "line": 610,
+          "end_line": 619,
           "label": "api.User"
         },
         {
           "path": "internal/provider/resource_user.go",
-          "line": 45,
-          "end_line": 99,
+          "line": 46,
+          "end_line": 100,
           "label": "user schema"
         },
         {
@@ -71,8 +71,8 @@
       "sources": [
         {
           "path": "internal/provider/api/management.go",
-          "line": 25,
-          "end_line": 36,
+          "line": 29,
+          "end_line": 40,
           "label": "api.ServerInfo"
         }
       ]
@@ -93,8 +93,8 @@
         },
         {
           "path": "internal/provider/api/management.go",
-          "line": 75,
-          "end_line": 82,
+          "line": 79,
+          "end_line": 86,
           "label": "GetProject"
         }
       ]
@@ -114,20 +114,38 @@
         {
           "name": "project_id",
           "type": "string"
+        },
+        {
+          "name": "ident",
+          "type": "string"
+        },
+        {
+          "name": "provider_id",
+          "type": "string"
+        },
+        {
+          "name": "source_id",
+          "type": "string"
         }
       ],
       "sources": [
         {
           "path": "internal/provider/api/management.go",
-          "line": 110,
-          "end_line": 118,
+          "line": 114,
+          "end_line": 125,
           "label": "api.Role"
         },
         {
           "path": "internal/provider/resource_role.go",
-          "line": 74,
-          "end_line": 80,
+          "line": 88,
+          "end_line": 94,
           "label": "project_id"
+        },
+        {
+          "path": "internal/provider/resource_role.go",
+          "line": 103,
+          "end_line": 120,
+          "label": "ident, provider_id and source_id attributes"
         }
       ]
     },
@@ -151,8 +169,8 @@
       "sources": [
         {
           "path": "internal/provider/api/management.go",
-          "line": 60,
-          "end_line": 64,
+          "line": 64,
+          "end_line": 68,
           "label": "api.Project"
         },
         {
@@ -280,6 +298,38 @@
           "line": 10,
           "end_line": 15,
           "label": "one grant"
+        }
+      ]
+    },
+    {
+      "id": "role_membership",
+      "label": "Role membership",
+      "kind": "record",
+      "sublabel": "A direct member edge from a user or role to a role",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "member",
+          "type": "Assignee"
+        },
+        {
+          "name": "role",
+          "type": "Role"
+        }
+      ],
+      "sources": [
+        {
+          "path": "internal/provider/resource_role_member.go",
+          "line": 27,
+          "end_line": 34,
+          "label": "lakekeeper_role_member model"
+        },
+        {
+          "path": "internal/provider/api/management.go",
+          "line": 313,
+          "end_line": 331,
+          "label": "api.RoleMember and api.RoleMemberRef"
         }
       ]
     },
@@ -434,23 +484,7 @@
       "id": "project_is_scope",
       "from": "project",
       "to": "scope",
-      "kind": "realization",
-      "fromSide": "bottom",
-      "toSide": "left",
-      "via": [
-        [
-          490.5,
-          320
-        ],
-        [
-          790,
-          320
-        ],
-        [
-          790,
-          423
-        ]
-      ]
+      "kind": "realization"
     },
     {
       "id": "warehouse_is_scope",
@@ -464,27 +498,7 @@
       "id": "role_is_scope",
       "from": "role",
       "to": "scope",
-      "kind": "realization",
-      "fromSide": "bottom",
-      "toSide": "bottom",
-      "via": [
-        [
-          146.5,
-          350
-        ],
-        [
-          770,
-          350
-        ],
-        [
-          770,
-          494
-        ],
-        [
-          982,
-          494
-        ]
-      ]
+      "kind": "realization"
     },
     {
       "id": "namespace_is_scope",
@@ -508,9 +522,7 @@
       "from": "assignment",
       "to": "scope",
       "kind": "association",
-      "label": "at",
-      "fromSide": "right",
-      "toSide": "right"
+      "label": "at"
     },
     {
       "id": "assignment_grant_types",
@@ -520,6 +532,20 @@
       "label": "holds",
       "fromSide": "bottom",
       "toSide": "top"
+    },
+    {
+      "id": "role_membership_member",
+      "from": "role_membership",
+      "to": "assignee",
+      "kind": "association",
+      "label": "held by"
+    },
+    {
+      "id": "role_membership_role",
+      "from": "role_membership",
+      "to": "role",
+      "kind": "association",
+      "label": "grants membership in"
     }
   ],
   "cards": [
