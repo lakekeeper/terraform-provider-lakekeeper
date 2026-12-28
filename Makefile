@@ -55,7 +55,7 @@ zizmor-version: ## Print the pinned zizmor version (used by CI).
 	@echo $(ZIZMOR_VERSION)
 
 # renovate: datasource=docker depName=lycheeverse/lychee
-LYCHEE_VERSION ?= 0.24.2
+LYCHEE_VERSION ?= 0.25.0
 
 # Tracked Markdown, minus the release-please changelog and the generated graph.
 LINK_CHECK_FILES = $(shell git ls-files '*.md' ':!:CHANGELOG.md' ':!:graphify-out/')
