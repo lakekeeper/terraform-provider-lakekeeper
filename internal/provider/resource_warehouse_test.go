@@ -645,8 +645,9 @@ func TestAccLakekeeperWarehouse_DeleteProfileRemoved(t *testing.T) {
 		CheckDestroy:             testAccCheckLakekeeperWarehouseDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: config(false, `delete_profile = {
-					type = "soft"
+				// The type is unknown during Terraform's configuration validation.
+				Config: `variable "profile_type" { default = "soft" }` + config(false, `delete_profile = {
+					type = var.profile_type
 					expiration_seconds = 600
 				}`),
 				Check: resource.ComposeAggregateTestCheckFunc(
