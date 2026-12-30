@@ -129,8 +129,18 @@ func (v deleteProfileValidator) ValidateObject(ctx context.Context, req validato
 		return
 	}
 
-	switch deleteProfile.Type.ValueString() {
-	case "soft":
+	if deleteProfile.Type.IsUnknown() {
+		return
+	}
+
+	// Validation runs before the schema default is applied.
+	profileType := deleteProfile.Type.ValueString()
+	if deleteProfile.Type.IsNull() {
+		profileType = api.DeleteProfileTypeHard
+	}
+
+	switch profileType {
+	case api.DeleteProfileTypeSoft:
 		if deleteProfile.ExpirationSeconds.IsNull() {
 			resp.Diagnostics.AddAttributeError(
 				path.Root("expiration_seconds"),
@@ -138,8 +148,8 @@ func (v deleteProfileValidator) ValidateObject(ctx context.Context, req validato
 				"When 'type' is 'soft', you must set the 'expiration_seconds' attribute.",
 			)
 		}
-	case deleteProfile.Type.ValueString():
-		if !deleteProfile.ExpirationSeconds.IsNull() {
+	case api.DeleteProfileTypeHard:
+		if !deleteProfile.ExpirationSeconds.IsNull() && !deleteProfile.ExpirationSeconds.IsUnknown() {
 			resp.Diagnostics.AddAttributeError(
 				path.Root("expiration_seconds"),
 				"'expiration_seconds' can't be set for type 'hard'",
@@ -150,7 +160,7 @@ func (v deleteProfileValidator) ValidateObject(ctx context.Context, req validato
 		resp.Diagnostics.AddAttributeError(
 			path.Root("type"),
 			"Unsupported delete profile type",
-			fmt.Sprintf("The given type '%s' is not supported. Valid %v", deleteProfile.Type.ValueString(), validDeleteProfileTypes),
+			fmt.Sprintf("The given type '%s' is not supported. Valid %v", profileType, validDeleteProfileTypes),
 		)
 	}
 }
